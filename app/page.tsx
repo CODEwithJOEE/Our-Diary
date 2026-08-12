@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import PartnerSetup from "./components/PartnerSetup";
 import Navbar from "./components/Navbar";
 import NewEntryModal from "./components/NewEntryModal";
+import EntryCard from "@/app/components/EntryCard";
 
 export default async function HomePage() {
   const cookieStore = await cookies();
@@ -87,32 +88,13 @@ export default async function HomePage() {
                   </p>
                 </div>
               ) : (
+                /* NOTE: Clean entry rendering using EntryCard */
                 entries.map((entry) => (
-                  <div
+                  <EntryCard
                     key={entry.id}
-                    className="bg-white p-5 rounded-2xl border border-cream-100 shadow-sm space-y-2"
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-semibold px-2.5 py-0.5 bg-rose-primary/10 text-rose-primary rounded-full">
-                        {entry.mood || "❤️ Loved"}
-                      </span>
-                      <span className="text-[11px] text-charcoal-muted">
-                        {new Date(entry.created_at).toLocaleDateString(
-                          undefined,
-                          {
-                            month: "short",
-                            day: "numeric",
-                          },
-                        )}
-                      </span>
-                    </div>
-                    <h3 className="font-serif font-bold text-charcoal-default text-base">
-                      {entry.title}
-                    </h3>
-                    <p className="text-sm text-charcoal-muted whitespace-pre-line">
-                      {entry.content}
-                    </p>
-                  </div>
+                    entry={entry}
+                    currentUserId={user.id}
+                  />
                 ))
               )}
             </div>

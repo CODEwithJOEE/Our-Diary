@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createEntry } from "@/app/actions/entries";
-import { Plus, Heart, Smile, Sun, Sparkles } from "lucide-react";
+import { Plus, Music, Image as ImageIcon } from "lucide-react";
 
 export default function NewEntryModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,9 +17,14 @@ export default function NewEntryModal() {
     const formData = new FormData(e.currentTarget);
     formData.append("mood", mood);
 
-    await createEntry(formData);
-    setLoading(false);
-    setIsOpen(false);
+    try {
+      await createEntry(formData);
+      setIsOpen(false);
+    } catch (err: any) {
+      alert(err.message || "Failed to create entry");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -68,13 +73,37 @@ export default function NewEntryModal() {
 
           <textarea
             name="content"
-            rows={4}
+            rows={3}
             placeholder="What made today special?..."
             required
             className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
           />
 
-          <div className="flex gap-2">
+          {/* YouTube URL input */}
+          <div className="relative">
+            <Music className="w-4 h-4 absolute left-3.5 top-3 text-charcoal-muted" />
+            <input
+              name="youtube_url"
+              type="url"
+              placeholder="YouTube Song Link (optional) 🎵"
+              className="w-full pl-10 pr-4 py-2.5 text-xs border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+            />
+          </div>
+
+          {/* Image upload input */}
+          <div>
+            <label className="text-xs text-charcoal-muted mb-1 block font-medium flex items-center gap-1">
+              <ImageIcon className="w-3.5 h-3.5" /> Attach Photo (optional)
+            </label>
+            <input
+              name="image"
+              type="file"
+              accept="image/*"
+              className="w-full text-xs text-charcoal-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-primary/10 file:text-rose-primary hover:file:bg-rose-primary/20"
+            />
+          </div>
+
+          <div className="flex gap-2 pt-2">
             <button
               type="button"
               onClick={() => setIsOpen(false)}
