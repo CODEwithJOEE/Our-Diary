@@ -3,8 +3,6 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import dynamic from "next/dynamic";
 import PartnerSetup from "./components/PartnerSetup";
-import Navbar from "./components/Navbar";
-import NewEntryModal from "./components/NewEntryModal";
 import EntryCard from "@/app/components/EntryCard";
 
 const DaysTogetherCard = dynamic(
@@ -18,6 +16,14 @@ const MilestoneCountdown = dynamic(
 );
 
 const StatusWidget = dynamic(() => import("@/app/components/StatusWidget"), {
+  ssr: false,
+});
+
+const NewEntryModal = dynamic(() => import("./components/NewEntryModal"), {
+  ssr: false,
+});
+
+const Navbar = dynamic(() => import("./components/Navbar"), {
   ssr: false,
 });
 
