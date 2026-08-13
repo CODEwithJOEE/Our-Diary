@@ -1,13 +1,25 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import dynamic from "next/dynamic";
 import PartnerSetup from "./components/PartnerSetup";
 import Navbar from "./components/Navbar";
 import NewEntryModal from "./components/NewEntryModal";
 import EntryCard from "@/app/components/EntryCard";
-import StatusWidget from "@/app/components/StatusWidget";
-import DaysTogetherCard from "@/app/components/DaysTogetherCard";
-import MilestoneCountdown from "@/app/components/MilestoneCountdown";
+
+const DaysTogetherCard = dynamic(
+  () => import("@/app/components/DaysTogetherCard"),
+  { ssr: false },
+);
+
+const MilestoneCountdown = dynamic(
+  () => import("@/app/components/MilestoneCountdown"),
+  { ssr: false },
+);
+
+const StatusWidget = dynamic(() => import("@/app/components/StatusWidget"), {
+  ssr: false,
+});
 
 export default async function HomePage() {
   const cookieStore = await cookies();
