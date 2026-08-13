@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 
-export default function EventForm() {
+export default function EventForm({ couple }: { couple?: any }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState("");
@@ -15,6 +15,11 @@ export default function EventForm() {
   const router = useRouter();
 
   const categories = ["Date Night", "Anniversary", "Birthday", "Trip ✈️"];
+
+  // Dynamic Theme Fallbacks
+  const primaryColor = couple?.primary_color || "#E17055";
+  const cardColor = couple?.card_color || "#FFFFFF";
+  const textColor = couple?.text_color || "#2D3436";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,16 +32,16 @@ export default function EventForm() {
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: couple } = await supabase
+      const { data: coupleData } = await supabase
         .from("couples")
         .select("id")
         .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
         .single();
 
-      if (!couple) return;
+      if (!coupleData) return;
 
       const { error } = await supabase.from("events").insert({
-        couple_id: couple.id,
+        couple_id: coupleData.id,
         user_id: user.id,
         title,
         event_date: eventDate,
@@ -61,35 +66,41 @@ export default function EventForm() {
       {!isOpen ? (
         <button
           onClick={() => setIsOpen(true)}
-          className="w-full py-3.5 bg-rose-primary hover:bg-rose-600 text-white font-semibold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-sm"
+          className="w-full py-3.5 text-white font-semibold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-sm active:scale-95"
+          style={{ backgroundColor: primaryColor }}
         >
           <CalendarPlus className="w-4 h-4" /> Add Special Date
         </button>
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-5 rounded-3xl border border-cream-100 shadow-xl space-y-4"
+          className="p-5 rounded-3xl border border-black/5 shadow-xl space-y-4 transition-colors"
+          style={{ backgroundColor: cardColor, color: textColor }}
         >
-          <h3 className="font-serif font-bold text-base text-charcoal-default">
+          <h3 className="font-serif font-bold text-base">
             Add Date / Event 📅
           </h3>
 
           {/* Category Selector */}
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`text-xs px-3 py-1.5 rounded-full border transition-all whitespace-nowrap ${
-                  category === cat
-                    ? "bg-rose-primary text-white border-rose-primary font-medium"
-                    : "bg-cream-50 text-charcoal-muted border-cream-200"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {categories.map((cat) => {
+              const isSelected = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className="text-xs px-3 py-1.5 rounded-full border transition-all whitespace-nowrap font-medium"
+                  style={{
+                    backgroundColor: isSelected ? primaryColor : "transparent",
+                    color: isSelected ? "#FFFFFF" : textColor,
+                    borderColor: isSelected ? primaryColor : "rgba(0,0,0,0.1)",
+                  }}
+                >
+                  {cat}
+                </button>
+              );
+            })}
           </div>
 
           <input
@@ -98,7 +109,7 @@ export default function EventForm() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+            className="w-full px-4 py-2.5 text-sm border border-black/10 rounded-xl focus:outline-none bg-transparent"
           />
 
           <input
@@ -106,21 +117,22 @@ export default function EventForm() {
             value={eventDate}
             onChange={(e) => setEventDate(e.target.value)}
             required
-            className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+            className="w-full px-4 py-2.5 text-sm border border-black/10 rounded-xl focus:outline-none bg-transparent"
           />
 
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="w-1/2 py-2.5 bg-cream-100 hover:bg-cream-200 text-charcoal-default font-medium rounded-xl text-xs"
+              className="w-1/2 py-2.5 bg-black/5 hover:bg-black/10 font-medium rounded-xl text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="w-1/2 py-2.5 bg-rose-primary hover:bg-rose-600 text-white font-semibold rounded-xl text-xs disabled:opacity-50"
+              className="w-1/2 py-2.5 text-white font-semibold rounded-xl text-xs disabled:opacity-50"
+              style={{ backgroundColor: primaryColor }}
             >
               {loading ? "Saving..." : "Save Date"}
             </button>

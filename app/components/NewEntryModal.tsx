@@ -2,26 +2,68 @@
 
 import { useState } from "react";
 import { createEntry } from "@/app/actions/entries";
+import { createClient } from "@/lib/supabase/client";
 import { Plus, Music, Image as ImageIcon } from "lucide-react";
 
-export default function NewEntryModal() {
+export default function NewEntryModal({ couple }: { couple?: any }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [mood, setMood] = useState("❤️ Loved");
-  const [selectedCount, setSelectedCount] = useState(0);
+  const [files, setFiles] = useState<File[]>([]);
+  const supabase = createClient();
+
+  // Dynamic colors mula sa settings (may fallback default)
+  const primaryColor = couple?.primary_color || "#E17055";
+  const cardColor = couple?.card_color || "#FFFFFF";
+  const textColor = couple?.text_color || "#2D3436";
 
   const moods = ["❤️ Loved", "😊 Happy", "☕ Cozy", "✨ Excited", "😴 Tired"];
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+
     const formData = new FormData(e.currentTarget);
-    formData.append("mood", mood);
+    const title = formData.get("title") as string;
+    const content = formData.get("content") as string;
+    const youtubeUrl = formData.get("youtube_url") as string;
 
     try {
-      await createEntry(formData);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const uploadedUrls: string[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
+        const filePath = `${user.id}/${Date.now()}_${i}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("memories")
+          .upload(filePath, file);
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabase.storage
+          .from("memories")
+          .getPublicUrl(filePath);
+
+        uploadedUrls.push(publicUrlData.publicUrl);
+      }
+
+      await createEntry({
+        title,
+        content,
+        mood,
+        youtubeUrl,
+        imageUrls: uploadedUrls,
+      });
+
       setIsOpen(false);
-      setSelectedCount(0);
+      setFiles([]);
     } catch (err: any) {
       alert(err.message || "Failed to create entry");
     } finally {
@@ -34,18 +76,18 @@ export default function NewEntryModal() {
       {!isOpen ? (
         <button
           onClick={() => setIsOpen(true)}
-          className="w-full py-4 bg-rose-primary hover:bg-rose-600 text-white font-semibold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+          className="w-full py-4 text-white font-semibold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 active:scale-95"
+          style={{ backgroundColor: primaryColor }}
         >
           <Plus className="w-5 h-5" /> Write New Journal Entry
         </button>
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-6 rounded-3xl border border-cream-100 shadow-xl space-y-4"
+          className="p-6 rounded-3xl border border-black/5 shadow-xl space-y-4"
+          style={{ backgroundColor: cardColor, color: textColor }}
         >
-          <h3 className="font-serif font-bold text-lg text-charcoal-default">
-            New Memory ✍️
-          </h3>
+          <h3 className="font-serif font-bold text-lg">New Memory ✍️</h3>
 
           <div className="flex gap-2 overflow-x-auto pb-1">
             {moods.map((m) => (
@@ -53,11 +95,13 @@ export default function NewEntryModal() {
                 key={m}
                 type="button"
                 onClick={() => setMood(m)}
-                className={`text-xs px-3 py-1.5 rounded-full border transition-all whitespace-nowrap ${
-                  mood === m
-                    ? "bg-rose-primary text-white border-rose-primary font-medium"
-                    : "bg-cream-50 text-charcoal-muted border-cream-200"
-                }`}
+                className="text-xs px-3 py-1.5 rounded-full border transition-all whitespace-nowrap"
+                style={{
+                  backgroundColor:
+                    mood === m ? primaryColor : "rgba(0,0,0,0.05)",
+                  color: mood === m ? "#ffffff" : textColor,
+                  borderColor: mood === m ? primaryColor : "transparent",
+                }}
               >
                 {m}
               </button>
@@ -69,7 +113,7 @@ export default function NewEntryModal() {
             type="text"
             placeholder="Title (e.g., Coffee date at the beach)"
             required
-            className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+            className="w-full px-4 py-2.5 text-sm border border-black/10 rounded-xl focus:outline-none bg-transparent"
           />
 
           <textarea
@@ -77,38 +121,37 @@ export default function NewEntryModal() {
             rows={3}
             placeholder="What made today special?..."
             required
-            className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+            className="w-full px-4 py-2.5 text-sm border border-black/10 rounded-xl focus:outline-none bg-transparent"
           />
 
           <div className="relative">
-            <Music className="w-4 h-4 absolute left-3.5 top-3 text-charcoal-muted" />
+            <Music className="w-4 h-4 absolute left-3.5 top-3 opacity-60" />
             <input
               name="youtube_url"
               type="url"
               placeholder="YouTube Song Link (optional) 🎵"
-              className="w-full pl-10 pr-4 py-2.5 text-xs border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+              className="w-full pl-10 pr-4 py-2.5 text-xs border border-black/10 rounded-xl focus:outline-none bg-transparent"
             />
           </div>
 
           <div>
-            <label className="text-xs text-charcoal-muted mb-1 font-medium flex items-center justify-between">
+            <label className="text-xs opacity-80 mb-1 font-medium flex items-center justify-between">
               <span className="flex items-center gap-1">
                 <ImageIcon className="w-3.5 h-3.5" /> Attach Photos (multiple
                 supported)
               </span>
-              {selectedCount > 0 && (
-                <span className="text-rose-primary font-bold">
-                  {selectedCount} selected
+              {files.length > 0 && (
+                <span className="font-bold" style={{ color: primaryColor }}>
+                  {files.length} selected
                 </span>
               )}
             </label>
             <input
-              name="images"
               type="file"
               multiple
               accept="image/*"
-              onChange={(e) => setSelectedCount(e.target.files?.length || 0)}
-              className="w-full text-xs text-charcoal-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-primary/10 file:text-rose-primary hover:file:bg-rose-primary/20"
+              onChange={(e) => setFiles(Array.from(e.target.files || []))}
+              className="w-full text-xs opacity-80 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-black/5"
             />
           </div>
 
@@ -116,14 +159,15 @@ export default function NewEntryModal() {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="w-1/2 py-2.5 bg-cream-100 hover:bg-cream-200 text-charcoal-default font-medium rounded-xl text-xs"
+              className="w-1/2 py-2.5 bg-black/5 hover:bg-black/10 font-medium rounded-xl text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="w-1/2 py-2.5 bg-rose-primary hover:bg-rose-600 text-white font-semibold rounded-xl text-xs disabled:opacity-50"
+              className="w-1/2 py-2.5 text-white font-semibold rounded-xl text-xs disabled:opacity-50"
+              style={{ backgroundColor: primaryColor }}
             >
               {loading ? "Posting..." : "Save Entry"}
             </button>

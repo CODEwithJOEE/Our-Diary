@@ -27,40 +27,20 @@ async function getSupabase() {
 }
 
 // 1. Create Entry with Multiple Image Uploads
-export async function createEntry(formData: FormData) {
+// Palitan ang lumang createEntry sa app/actions/entries.ts ng ganito:
+export async function createEntry(data: {
+  title: string;
+  content: string;
+  mood: string;
+  youtubeUrl?: string;
+  imageUrls: string[];
+}) {
   const supabase = await getSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) throw new Error("Unauthorized");
-
-  const title = formData.get("title") as string;
-  const content = formData.get("content") as string;
-  const mood = formData.get("mood") as string;
-  const youtubeUrl = formData.get("youtube_url") as string;
-  const imageFiles = formData.getAll("images") as File[];
-
-  const imageUrls: string[] = [];
-
-  // Process multiple photo uploads
-  for (const imageFile of imageFiles) {
-    if (imageFile && imageFile.size > 0) {
-      const fileExt = imageFile.name.split(".").pop();
-      const filePath = `${user.id}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("memories")
-        .upload(filePath, imageFile);
-
-      if (!uploadError) {
-        const { data: publicUrlData } = supabase.storage
-          .from("memories")
-          .getPublicUrl(filePath);
-        imageUrls.push(publicUrlData.publicUrl);
-      }
-    }
-  }
 
   // Fetch couple space
   const { data: couple } = await supabase
@@ -74,11 +54,11 @@ export async function createEntry(formData: FormData) {
   const { error } = await supabase.from("entries").insert({
     couple_id: couple.id,
     user_id: user.id,
-    title,
-    content,
-    mood,
-    image_urls: imageUrls,
-    youtube_url: youtubeUrl || null,
+    title: data.title,
+    content: data.content,
+    mood: data.mood,
+    image_urls: data.imageUrls,
+    youtube_url: data.youtubeUrl || null,
   });
 
   if (error) throw new Error(error.message);
@@ -88,7 +68,7 @@ export async function createEntry(formData: FormData) {
   return { success: true };
 }
 
-// 2. Delete Entry
+// 2. Delete Entry (Tiyak na mabubura pati files sa Supabase Storage!)
 export async function deleteEntry(entryId: string) {
   const supabase = await getSupabase();
   const {
@@ -97,6 +77,67 @@ export async function deleteEntry(entryId: string) {
 
   if (!user) throw new Error("Unauthorized");
 
+  // 1. Kunin muna ang entry sa Database
+  const { data: entry, error: fetchError } = await supabase
+    .from("entries")
+    .select("image_urls, image_url")
+    .eq("id", entryId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (fetchError) {
+    console.error("Error fetching entry for deletion:", fetchError.message);
+  }
+
+  if (entry) {
+    const urlsToDelete: string[] = [];
+
+    if (entry.image_urls && Array.isArray(entry.image_urls)) {
+      urlsToDelete.push(...entry.image_urls);
+    }
+    if (entry.image_url) {
+      urlsToDelete.push(entry.image_url);
+    }
+
+    // 2. Extract relative paths mula sa Public URLs
+    const filePaths = urlsToDelete
+      .map((fullUrl) => {
+        try {
+          // Binu-buo ang URL object
+          const parsedUrl = new URL(fullUrl);
+          const pathname = decodeURIComponent(parsedUrl.pathname);
+
+          // Hanapin ang "memories/" sa pathname
+          // Halimbawa ng pathname: /storage/v1/object/public/memories/USER_ID/FILENAME.png
+          const parts = pathname.split("/memories/");
+          if (parts.length > 1) {
+            // Ang ibabalik ay: "USER_ID/FILENAME.png"
+            return parts[1];
+          }
+        } catch (e) {
+          console.error("URL parsing error:", e);
+        }
+        return null;
+      })
+      .filter((path): path is string => Boolean(path));
+
+    console.log("Files to be removed from Storage:", filePaths);
+
+    // 3. Subukang idelete sa Storage bucket ('memories')
+    if (filePaths.length > 0) {
+      const { data: deleteData, error: storageError } = await supabase.storage
+        .from("memories")
+        .remove(filePaths);
+
+      if (storageError) {
+        console.error("Storage delete failed:", storageError.message);
+      } else {
+        console.log("Successfully removed from Storage:", deleteData);
+      }
+    }
+  }
+
+  // 4. Burahin ang mismong entry sa Database Table
   const { error } = await supabase
     .from("entries")
     .delete()
@@ -171,7 +212,6 @@ export async function updateCoupleSettings(
     textColor: string;
   },
 ) {
-  // FIX 1: Replaced undefined createClient() with getSupabase()
   const supabase = await getSupabase();
   const callsignField =
     userKey === "user_1" ? "user_1_callsign" : "user_2_callsign";
@@ -189,7 +229,6 @@ export async function updateCoupleSettings(
 
   if (error) throw new Error(error.message);
 
-  // FIX 2: Revalidate root layout so colors apply across all pages
   revalidatePath("/", "layout");
   return { success: true };
 }

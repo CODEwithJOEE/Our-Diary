@@ -5,75 +5,82 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 
-export default function MemoryUploader() {
+export default function MemoryUploader({ couple }: { couple?: any }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [title, setTitle] = useState("");
   const supabase = createClient();
   const router = useRouter();
 
+  const primaryColor = couple?.primary_color || "#E17055";
+  const cardColor = couple?.card_color || "#FFFFFF";
+  const textColor = couple?.text_color || "#2D3436";
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !title) return;
+    if (files.length === 0 || !title) return;
     setLoading(true);
 
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) throw new Error("User not authenticated");
 
-      // Get user's couple ID
-      const { data: couple } = await supabase
+      const { data: coupleData } = await supabase
         .from("couples")
         .select("id")
         .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
         .single();
 
-      if (!couple) return;
+      if (!coupleData) throw new Error("Couple space not found");
 
-      // Sanitize extension and type
-      const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
-      const fileName = `${couple.id}/${Date.now()}.${fileExt}`;
+      // 1. Upload all files to Supabase Storage
+      const uploadPromises = files.map(async (file, index) => {
+        const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
+        const fileName = `${coupleData.id}/${Date.now()}-${index}.${fileExt}`;
+        const contentType =
+          file.type || (fileExt === "heic" ? "image/heic" : "image/jpeg");
 
-      // Determine Content-Type (handles heic, png, jpg)
-      const contentType =
-        file.type || (fileExt === "heic" ? "image/heic" : "image/jpeg");
+        const { error: uploadError } = await supabase.storage
+          .from("memories")
+          .upload(fileName, file, { contentType, upsert: true });
 
-      // 1. Upload File to Supabase Storage Bucket with explicit contentType
-      const { error: uploadError } = await supabase.storage
-        .from("memories")
-        .upload(fileName, file, {
-          contentType,
-          upsert: true,
-        });
+        if (uploadError) throw uploadError;
 
-      if (uploadError) throw uploadError;
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("memories").getPublicUrl(fileName);
 
-      // 2. Get Public URL
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("memories").getPublicUrl(fileName);
-
-      // 3. Save entry to Database
-      const { error: dbError } = await supabase.from("entries").insert({
-        couple_id: couple.id,
-        user_id: user.id,
-        title,
-        content: "Uploaded a photo memory 📸",
-        mood: "📸 Memory",
-        image_url: publicUrl,
+        return publicUrl;
       });
 
-      if (dbError) throw dbError;
+      const publicUrls = await Promise.all(uploadPromises);
 
+      // 2. Save ONE entry in the database (with user_id included)
+      const { error: dbError } = await supabase.from("entries").insert({
+        couple_id: coupleData.id,
+        user_id: user.id, // Fixes not-null constraint!
+        title,
+        content: "Uploaded photo memory 📸",
+        mood: "📸 Memory",
+        image_url: publicUrls[0],
+        image_urls: publicUrls,
+      });
+
+      if (dbError) {
+        console.error("Database insert error:", dbError);
+        throw new Error(dbError.message);
+      }
+
+      // Reset form & Refresh UI
       setTitle("");
-      setFile(null);
+      setFiles([]);
       setIsOpen(false);
       router.refresh();
     } catch (error: any) {
-      alert(error.message || "Error uploading photo");
+      alert(error.message || "Error uploading photos");
     } finally {
       setLoading(false);
     }
@@ -84,50 +91,69 @@ export default function MemoryUploader() {
       {!isOpen ? (
         <button
           onClick={() => setIsOpen(true)}
-          className="w-full py-3.5 bg-rose-primary hover:bg-rose-600 text-white font-semibold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-sm"
+          className="w-full py-3.5 text-white font-semibold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 text-sm active:scale-95"
+          style={{ backgroundColor: primaryColor }}
         >
           <Camera className="w-4 h-4" /> Upload Photo Memory
         </button>
       ) : (
         <form
           onSubmit={handleUpload}
-          className="bg-white p-5 rounded-3xl border border-cream-100 shadow-xl space-y-4"
+          className="p-5 rounded-3xl border border-black/5 shadow-xl space-y-4 transition-colors"
+          style={{ backgroundColor: cardColor, color: textColor }}
         >
-          <h3 className="font-serif font-bold text-base text-charcoal-default">
+          <h3 className="font-serif font-bold text-base">
             New Photo Memory 📸
           </h3>
 
           <input
             type="text"
-            placeholder="Memory Caption (e.g., Sunset at the beach)"
+            placeholder="Memory Caption (e.g., Beach Trip 2026)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
+            className="w-full px-4 py-2.5 text-sm border border-black/10 rounded-xl focus:outline-none bg-transparent"
           />
 
           <input
             type="file"
+            multiple
             accept="image/png, image/jpeg, image/jpg, image/webp"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            onChange={(e) => {
+              if (e.target.files) {
+                setFiles(Array.from(e.target.files));
+              }
+            }}
             required
-            className="w-full text-xs text-charcoal-muted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-cream-100 file:text-charcoal-default hover:file:bg-cream-200"
+            className="w-full text-xs opacity-80 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-black/5"
           />
+
+          {files.length > 0 && (
+            <p className="text-xs font-semibold text-rose-500">
+              {files.length} photo{files.length > 1 ? "s" : ""} selected
+            </p>
+          )}
 
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
-              className="w-1/2 py-2.5 bg-cream-100 hover:bg-cream-200 text-charcoal-default font-medium rounded-xl text-xs"
+              onClick={() => {
+                setIsOpen(false);
+                setFiles([]);
+              }}
+              className="w-1/2 py-2.5 bg-black/5 hover:bg-black/10 font-medium rounded-xl text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="w-1/2 py-2.5 bg-rose-primary hover:bg-rose-600 text-white font-semibold rounded-xl text-xs disabled:opacity-50"
+              className="w-1/2 py-2.5 text-white font-semibold rounded-xl text-xs disabled:opacity-50"
+              style={{ backgroundColor: primaryColor }}
             >
-              {loading ? "Uploading..." : "Save Photo"}
+              {loading
+                ? `Uploading ${files.length}...`
+                : `Save ${files.length > 1 ? `${files.length} Photos` : "Photo"}`}
             </button>
           </div>
         </form>

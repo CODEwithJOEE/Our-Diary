@@ -33,19 +33,9 @@ export default async function SettingsPage() {
     .single();
 
   return (
-    <div className="min-h-screen bg-cream-50 pb-24">
-      {/* Header */}
-      <header className="bg-white border-b border-cream-200 px-6 py-4 sticky top-0 z-40 shadow-sm flex items-center justify-between">
-        <h1 className="text-xl font-serif font-bold text-charcoal-default">
-          Settings ⚙️
-        </h1>
-      </header>
-
-      <main className="max-w-md mx-auto p-6 space-y-6">
-        <SettingsClient user={user} couple={couple} />
-      </main>
-
+    <>
+      <SettingsClient user={user} couple={couple} />
       <Navbar />
-    </div>
+    </>
   );
 }

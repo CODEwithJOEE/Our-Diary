@@ -5,6 +5,9 @@ import PartnerSetup from "./components/PartnerSetup";
 import Navbar from "./components/Navbar";
 import NewEntryModal from "./components/NewEntryModal";
 import EntryCard from "@/app/components/EntryCard";
+import StatusWidget from "@/app/components/StatusWidget";
+import DaysTogetherCard from "@/app/components/DaysTogetherCard";
+import MilestoneCountdown from "@/app/components/MilestoneCountdown";
 
 export default async function HomePage() {
   const cookieStore = await cookies();
@@ -81,8 +84,12 @@ export default async function HomePage() {
         ) : (
           <>
             {/* Create Entry Modal Component */}
-            <NewEntryModal />
-
+            <NewEntryModal couple={couple} />
+            <div className="space-y-4 mb-6">
+              <DaysTogetherCard couple={couple} user={user} />
+              <MilestoneCountdown couple={couple} user={user} />
+              <StatusWidget couple={couple} user={user} />
+            </div>
             {/* Entries Feed */}
             <div className="space-y-4">
               <h2 className="text-lg font-serif font-bold">Recent Entries</h2>

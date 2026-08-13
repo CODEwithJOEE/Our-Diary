@@ -76,7 +76,7 @@ export default async function MemoriesPage() {
 
       <main className="max-w-md mx-auto p-6 space-y-6">
         {/* Photo Upload Component */}
-        <MemoryUploader />
+        <MemoryUploader couple={couple} />
 
         {/* Gallery Grid */}
         <div className="space-y-4">

@@ -66,7 +66,7 @@ export default async function CalendarPage() {
 
       <main className="max-w-md mx-auto p-6 space-y-6">
         {/* Add Event Form */}
-        <EventForm />
+        <EventForm couple={couple} />
 
         {/* Events List */}
         <div className="space-y-4">

@@ -97,3 +97,74 @@ export async function joinCouple(code: string) {
   revalidatePath("/");
   return { success: true };
 }
+
+// -------------------------------------------------------------
+// NEW ACTIONS: Mood, Battery, Miss You & Relationship Dates
+// -------------------------------------------------------------
+
+// 1. Update Mood & Social Battery
+export async function updateStatusAction(
+  coupleId: string,
+  userKey: "user_1" | "user_2",
+  mood: string,
+  battery: number,
+) {
+  const supabase = await getSupabase();
+
+  const updateData =
+    userKey === "user_1"
+      ? { user_1_mood: mood, user_1_battery: battery }
+      : { user_2_mood: mood, user_2_battery: battery };
+
+  const { error } = await supabase
+    .from("couples")
+    .update(updateData)
+    .eq("id", coupleId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}
+
+// 2. Send "Miss You" Signal
+export async function sendMissYouAction(coupleId: string, userId: string) {
+  const supabase = await getSupabase();
+
+  const { error } = await supabase
+    .from("couples")
+    .update({
+      last_miss_you_by: userId,
+      last_miss_you_at: new Date().toISOString(),
+    })
+    .eq("id", coupleId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}
+
+// 3. Update Relationship Start Date & Birthdays
+export async function updateCoupleDatesAction(
+  coupleId: string,
+  userKey: "user_1" | "user_2",
+  dates: {
+    startDate?: string;
+    birthday?: string;
+  },
+) {
+  const supabase = await getSupabase();
+
+  const updateData: any = {};
+  if (dates.startDate) updateData.start_date = dates.startDate;
+  if (dates.birthday) {
+    if (userKey === "user_1") updateData.user_1_birthday = dates.birthday;
+    else updateData.user_2_birthday = dates.birthday;
+  }
+
+  const { error } = await supabase
+    .from("couples")
+    .update(updateData)
+    .eq("id", coupleId);
+
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings");
+  revalidatePath("/");
+}
