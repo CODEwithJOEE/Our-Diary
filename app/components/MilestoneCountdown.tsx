@@ -94,6 +94,7 @@ export default function MilestoneCountdown({
 
   return (
     <div
+      suppressHydrationWarning // 👈 ILAGAY DIN DITO SA PINAKALABAS NA DIV!
       className="p-4 rounded-3xl border border-black/5 shadow-sm space-y-3 transition-colors"
       style={{ backgroundColor: cardColor, color: textColor }}
     >

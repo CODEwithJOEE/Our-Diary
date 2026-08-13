@@ -29,6 +29,7 @@ export default function DaysTogetherCard({
 
   return (
     <div
+      suppressHydrationWarning // 👈 ILAGAY DITO SA PINAKALABAS NA DIV!
       className="p-5 rounded-3xl border border-black/5 shadow-sm text-center space-y-3 transition-colors relative overflow-hidden"
       style={{ backgroundColor: cardColor, color: textColor }}
     >
