@@ -8,6 +8,7 @@ export default function NewEntryModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [mood, setMood] = useState("❤️ Loved");
+  const [selectedCount, setSelectedCount] = useState(0);
 
   const moods = ["❤️ Loved", "😊 Happy", "☕ Cozy", "✨ Excited", "😴 Tired"];
 
@@ -20,6 +21,7 @@ export default function NewEntryModal() {
     try {
       await createEntry(formData);
       setIsOpen(false);
+      setSelectedCount(0);
     } catch (err: any) {
       alert(err.message || "Failed to create entry");
     } finally {
@@ -45,7 +47,6 @@ export default function NewEntryModal() {
             New Memory ✍️
           </h3>
 
-          {/* Mood Selector */}
           <div className="flex gap-2 overflow-x-auto pb-1">
             {moods.map((m) => (
               <button
@@ -79,7 +80,6 @@ export default function NewEntryModal() {
             className="w-full px-4 py-2.5 text-sm border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-primary/50"
           />
 
-          {/* YouTube URL input */}
           <div className="relative">
             <Music className="w-4 h-4 absolute left-3.5 top-3 text-charcoal-muted" />
             <input
@@ -90,15 +90,24 @@ export default function NewEntryModal() {
             />
           </div>
 
-          {/* Image upload input */}
           <div>
-            <label className="text-xs text-charcoal-muted mb-1 block font-medium flex items-center gap-1">
-              <ImageIcon className="w-3.5 h-3.5" /> Attach Photo (optional)
+            <label className="text-xs text-charcoal-muted mb-1 font-medium flex items-center justify-between">
+              <span className="flex items-center gap-1">
+                <ImageIcon className="w-3.5 h-3.5" /> Attach Photos (multiple
+                supported)
+              </span>
+              {selectedCount > 0 && (
+                <span className="text-rose-primary font-bold">
+                  {selectedCount} selected
+                </span>
+              )}
             </label>
             <input
-              name="image"
+              name="images"
               type="file"
+              multiple
               accept="image/*"
+              onChange={(e) => setSelectedCount(e.target.files?.length || 0)}
               className="w-full text-xs text-charcoal-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-primary/10 file:text-rose-primary hover:file:bg-rose-primary/20"
             />
           </div>

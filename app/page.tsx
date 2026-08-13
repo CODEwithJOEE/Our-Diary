@@ -27,34 +27,44 @@ export default async function HomePage() {
 
   if (!user) redirect("/login");
 
-  // Get couple space
+  // Fetch couple space details
   const { data: couple } = await supabase
     .from("couples")
     .select("*")
     .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
     .single();
 
-  // Fetch entries if couple space exists
+  // Fetch entries along with nested comments ordered chronologically
   let entries: any[] = [];
   if (couple) {
     const { data } = await supabase
       .from("entries")
-      .select("*")
+      .select("*, comments(*)")
       .eq("couple_id", couple.id)
       .order("created_at", { ascending: false });
 
     entries = data || [];
   }
 
+  // Dynamic Theme Colors with Fallbacks
+  const bgColor = couple?.bg_color || "#FAF7F2";
+  const cardColor = couple?.card_color || "#FFFFFF";
+  const textColor = couple?.text_color || "#2D3436";
+  const primaryColor = couple?.primary_color || "#E17055";
+
   return (
-    <div className="min-h-screen bg-cream-50 pb-24">
+    <div
+      className="min-h-screen pb-24 transition-colors duration-300"
+      style={{ backgroundColor: bgColor, color: textColor }}
+    >
       {/* Header */}
-      <header className="bg-white border-b border-cream-200 px-6 py-4 sticky top-0 z-40 shadow-sm flex items-center justify-between">
-        <h1 className="text-xl font-serif font-bold text-charcoal-default">
-          Our Diary 💕
-        </h1>
+      <header
+        className="border-b border-black/5 px-6 py-4 sticky top-0 z-40 shadow-sm flex items-center justify-between backdrop-blur-md"
+        style={{ backgroundColor: `${cardColor}EE` }}
+      >
+        <h1 className="text-xl font-serif font-bold">Our Diary 💕</h1>
         {couple && (
-          <span className="text-xs bg-cream-100 px-3 py-1 rounded-full text-charcoal-muted font-mono">
+          <span className="text-xs bg-black/5 px-3 py-1 rounded-full font-mono">
             Code: {couple.invite_code}
           </span>
         )}
@@ -62,47 +72,59 @@ export default async function HomePage() {
 
       <main className="max-w-md mx-auto p-6 space-y-6">
         {!couple ? (
-          <div className="bg-white p-8 rounded-3xl shadow-xl border border-cream-100 text-center">
+          <div
+            className="p-8 rounded-3xl shadow-xl border border-black/5 text-center"
+            style={{ backgroundColor: cardColor }}
+          >
             <PartnerSetup existingCouple={null} userId={user.id} />
           </div>
         ) : (
           <>
-            {/* Create Entry Component */}
+            {/* Create Entry Modal Component */}
             <NewEntryModal />
 
             {/* Entries Feed */}
             <div className="space-y-4">
-              <h2 className="text-lg font-serif font-bold text-charcoal-default">
-                Recent Entries
-              </h2>
+              <h2 className="text-lg font-serif font-bold">Recent Entries</h2>
 
               {entries.length === 0 ? (
-                <div className="bg-white p-8 rounded-3xl border border-cream-100 text-center space-y-2">
+                <div
+                  className="p-8 rounded-3xl border border-black/5 text-center space-y-2 shadow-sm"
+                  style={{ backgroundColor: cardColor }}
+                >
                   <p className="text-2xl">✍️</p>
-                  <p className="text-sm font-semibold text-charcoal-default">
-                    No entries yet
-                  </p>
-                  <p className="text-xs text-charcoal-muted">
+                  <p className="text-sm font-semibold">No entries yet</p>
+                  <p className="text-xs opacity-70">
                     Write your first memory above to kick start your shared
                     diary!
                   </p>
                 </div>
               ) : (
-                /* NOTE: Clean entry rendering using EntryCard */
-                entries.map((entry) => (
-                  <EntryCard
-                    key={entry.id}
-                    entry={entry}
-                    currentUserId={user.id}
-                  />
-                ))
+                entries.map((entry) => {
+                  // Resolve author callsign dynamically based on creator ID
+                  const authorCallsign =
+                    entry.user_id === couple.user_1
+                      ? couple.user_1_callsign || "Babe 💕"
+                      : couple.user_2_callsign || "Honey 🍯";
+
+                  return (
+                    <EntryCard
+                      key={entry.id}
+                      entry={entry}
+                      currentUserId={user.id}
+                      authorCallsign={authorCallsign}
+                      couple={couple}
+                    />
+                  );
+                })
               )}
             </div>
           </>
         )}
       </main>
 
-      <Navbar />
+      {/* Navbar with couple settings passed */}
+      <Navbar couple={couple} />
     </div>
   );
 }

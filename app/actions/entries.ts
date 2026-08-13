@@ -26,7 +26,7 @@ async function getSupabase() {
   );
 }
 
-// 1. Create Entry (With Image & YouTube support)
+// 1. Create Entry with Multiple Image Uploads
 export async function createEntry(formData: FormData) {
   const supabase = await getSupabase();
   const {
@@ -39,28 +39,30 @@ export async function createEntry(formData: FormData) {
   const content = formData.get("content") as string;
   const mood = formData.get("mood") as string;
   const youtubeUrl = formData.get("youtube_url") as string;
-  const imageFile = formData.get("image") as File | null;
+  const imageFiles = formData.getAll("images") as File[];
 
-  let imageUrl = null;
+  const imageUrls: string[] = [];
 
-  // Process photo upload if provided
-  if (imageFile && imageFile.size > 0) {
-    const fileExt = imageFile.name.split(".").pop();
-    const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+  // Process multiple photo uploads
+  for (const imageFile of imageFiles) {
+    if (imageFile && imageFile.size > 0) {
+      const fileExt = imageFile.name.split(".").pop();
+      const filePath = `${user.id}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("memories")
-      .upload(filePath, imageFile);
-
-    if (!uploadError) {
-      const { data: publicUrlData } = supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("memories")
-        .getPublicUrl(filePath);
-      imageUrl = publicUrlData.publicUrl;
+        .upload(filePath, imageFile);
+
+      if (!uploadError) {
+        const { data: publicUrlData } = supabase.storage
+          .from("memories")
+          .getPublicUrl(filePath);
+        imageUrls.push(publicUrlData.publicUrl);
+      }
     }
   }
 
-  // Fetch couple record
+  // Fetch couple space
   const { data: couple } = await supabase
     .from("couples")
     .select("id")
@@ -75,7 +77,7 @@ export async function createEntry(formData: FormData) {
     title,
     content,
     mood,
-    image_url: imageUrl,
+    image_urls: imageUrls,
     youtube_url: youtubeUrl || null,
   });
 
@@ -108,7 +110,7 @@ export async function deleteEntry(entryId: string) {
   return { success: true };
 }
 
-// 3. Edit Entry
+// 3. Update Entry
 export async function updateEntry(
   entryId: string,
   title: string,
@@ -133,5 +135,61 @@ export async function updateEntry(
 
   revalidatePath("/");
   revalidatePath("/memories");
+  return { success: true };
+}
+
+// 4. Add Comment Action
+export async function addComment(entryId: string, content: string) {
+  const supabase = await getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) throw new Error("Unauthorized");
+
+  const { error } = await supabase.from("comments").insert({
+    entry_id: entryId,
+    user_id: user.id,
+    content,
+  });
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/");
+  return { success: true };
+}
+
+// 5. Update Couple Settings (Callsigns & Custom Theme Colors)
+export async function updateCoupleSettings(
+  coupleId: string,
+  userKey: string,
+  callsign: string,
+  colors: {
+    bgColor: string;
+    cardColor: string;
+    primaryColor: string;
+    textColor: string;
+  },
+) {
+  // FIX 1: Replaced undefined createClient() with getSupabase()
+  const supabase = await getSupabase();
+  const callsignField =
+    userKey === "user_1" ? "user_1_callsign" : "user_2_callsign";
+
+  const { error } = await supabase
+    .from("couples")
+    .update({
+      [callsignField]: callsign,
+      bg_color: colors.bgColor,
+      card_color: colors.cardColor,
+      primary_color: colors.primaryColor,
+      text_color: colors.textColor,
+    })
+    .eq("id", coupleId);
+
+  if (error) throw new Error(error.message);
+
+  // FIX 2: Revalidate root layout so colors apply across all pages
+  revalidatePath("/", "layout");
   return { success: true };
 }
