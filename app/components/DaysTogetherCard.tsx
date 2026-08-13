@@ -1,6 +1,7 @@
 "use client";
 
-import { Heart, Sparkles, Cake } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Heart, Sparkles } from "lucide-react";
 
 export default function DaysTogetherCard({
   couple,
@@ -9,27 +10,31 @@ export default function DaysTogetherCard({
   couple: any;
   user: any;
 }) {
+  const [totalDays, setTotalDays] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!couple?.start_date) return;
+    const start = new Date(couple.start_date);
+    const now = new Date();
+    const diffTime = Math.abs(now.getTime() - start.getTime());
+    setTotalDays(Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  }, [couple?.start_date]);
+
   if (!couple?.start_date) return null;
 
   const primaryColor = couple?.primary_color || "#E17055";
   const cardColor = couple?.card_color || "#FFFFFF";
   const textColor = couple?.text_color || "#2D3436";
-
-  // Calculate Days Together
   const start = new Date(couple.start_date);
-  const now = new Date();
-  const diffTime = Math.abs(now.getTime() - start.getTime());
-  const totalDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-  // Convert to Years and Months
-  const years = Math.floor(totalDays / 365);
-  const remainingDaysAfterYears = totalDays % 365;
+  // Convert to Years and Months (only once totalDays is known)
+  const years = totalDays !== null ? Math.floor(totalDays / 365) : 0;
+  const remainingDaysAfterYears = totalDays !== null ? totalDays % 365 : 0;
   const months = Math.floor(remainingDaysAfterYears / 30);
   const days = remainingDaysAfterYears % 30;
 
   return (
     <div
-      suppressHydrationWarning // 👈 ILAGAY DITO SA PINAKALABAS NA DIV!
       className="p-5 rounded-3xl border border-black/5 shadow-sm text-center space-y-3 transition-colors relative overflow-hidden"
       style={{ backgroundColor: cardColor, color: textColor }}
     >
@@ -44,13 +49,22 @@ export default function DaysTogetherCard({
           className="text-4xl font-serif font-black tracking-tight"
           style={{ color: primaryColor }}
         >
-          {totalDays} <span className="text-xl font-sans font-bold">Days</span>
+          {totalDays === null ? (
+            <span className="inline-block w-16 h-9 bg-black/5 rounded-lg animate-pulse align-middle" />
+          ) : (
+            <>
+              {totalDays}{" "}
+              <span className="text-xl font-sans font-bold">Days</span>
+            </>
+          )}
         </h1>
-        <p className="text-xs font-medium opacity-70 mt-1">
-          {years > 0 && `${years} ${years === 1 ? "Year" : "Years"}, `}
-          {months > 0 && `${months} ${months === 1 ? "Month" : "Months"}, `}
-          {days} {days === 1 ? "Day" : "Days"}
-        </p>
+        {totalDays !== null && (
+          <p className="text-xs font-medium opacity-70 mt-1">
+            {years > 0 && `${years} ${years === 1 ? "Year" : "Years"}, `}
+            {months > 0 && `${months} ${months === 1 ? "Month" : "Months"}, `}
+            {days} {days === 1 ? "Day" : "Days"}
+          </p>
+        )}
       </div>
 
       <div className="pt-2 border-t border-black/5 flex items-center justify-around text-xs font-medium opacity-80">
