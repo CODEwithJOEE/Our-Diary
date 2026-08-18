@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation"; // ✅ added
 import { createEntry } from "@/app/actions/entries";
 import { createClient } from "@/lib/supabase/client";
 import { Plus, Music, Image as ImageIcon } from "lucide-react";
 
 export default function NewEntryModal({ couple }: { couple?: any }) {
+  const router = useRouter(); // ✅ added
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [mood, setMood] = useState("❤️ Loved");
   const [files, setFiles] = useState<File[]>([]);
   const supabase = createClient();
 
-  // Dynamic colors mula sa settings (may fallback default)
   const primaryColor = couple?.primary_color || "#E17055";
   const cardColor = couple?.card_color || "#FFFFFF";
   const textColor = couple?.text_color || "#2D3436";
@@ -34,25 +35,48 @@ export default function NewEntryModal({ couple }: { couple?: any }) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const uploadedUrls: string[] = [];
+      // ✅ File validation
+      const allowedTypes = [
+        "image/png",
+        "image/jpeg",
+        "image/jpg",
+        "image/webp",
+        "image/heic",
+      ];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      const validFiles = files.filter((file) => {
+        if (!allowedTypes.includes(file.type)) {
+          alert(`"${file.name}" is not a supported image type.`);
+          return false;
+        }
+        if (file.size > maxSize) {
+          alert(`"${file.name}" exceeds 10MB limit.`);
+          return false;
+        }
+        return true;
+      });
 
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
-        const filePath = `${user.id}/${Date.now()}_${i}.${fileExt}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("memories")
-          .upload(filePath, file);
-
-        if (uploadError) throw uploadError;
-
-        const { data: publicUrlData } = supabase.storage
-          .from("memories")
-          .getPublicUrl(filePath);
-
-        uploadedUrls.push(publicUrlData.publicUrl);
+      if (validFiles.length !== files.length) {
+        setFiles(validFiles);
+        setLoading(false);
+        return;
       }
+
+      // ✅ Parallel uploads using Promise.all
+      const uploadedUrls = await Promise.all(
+        validFiles.map(async (file, index) => {
+          const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
+          const filePath = `${user.id}/${Date.now()}_${index}.${fileExt}`;
+          const { error: uploadError } = await supabase.storage
+            .from("memories")
+            .upload(filePath, file);
+          if (uploadError) throw uploadError;
+          const { data: publicUrlData } = supabase.storage
+            .from("memories")
+            .getPublicUrl(filePath);
+          return publicUrlData.publicUrl;
+        }),
+      );
 
       await createEntry({
         title,
@@ -64,6 +88,7 @@ export default function NewEntryModal({ couple }: { couple?: any }) {
 
       setIsOpen(false);
       setFiles([]);
+      router.refresh(); // ✅ refresh page after creation
     } catch (err: any) {
       alert(err.message || "Failed to create entry");
     } finally {

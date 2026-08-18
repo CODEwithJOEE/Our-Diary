@@ -31,16 +31,49 @@ function generateCode() {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
+// ------------------------------------------------------------------
+//  SHARED HELPER: verify that the user belongs to the given couple
+// ------------------------------------------------------------------
+export async function verifyCoupleAccess(coupleId: string, userId: string) {
+  const supabase = await getSupabase();
+  const { data: couple, error } = await supabase
+    .from("couples")
+    .select("id")
+    .or(`user_1.eq.${userId},user_2.eq.${userId}`)
+    .eq("id", coupleId)
+    .single();
+
+  if (error || !couple) {
+    throw new Error("You do not have access to this couple space");
+  }
+  return couple;
+}
+
+// ------------------------------------------------------------------
+//  CREATE / JOIN COUPLE
+// ------------------------------------------------------------------
+
 export async function createInviteCode() {
   const supabase = await getSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
   if (!user) throw new Error("Not authenticated");
 
-  const code = generateCode();
+  // Check if user already has a couple
+  const { data: existing } = await supabase
+    .from("couples")
+    .select("*")
+    .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
+    .single();
 
+  if (existing) {
+    // Return the existing couple (so the UI can show the code)
+    return existing;
+  }
+
+  // No existing couple → create a new one
+  const code = generateCode();
   const { data, error } = await supabase
     .from("couples")
     .insert({
@@ -65,7 +98,18 @@ export async function joinCouple(code: string) {
 
   const formattedCode = code.trim().toUpperCase();
 
-  // Find the couple row with this code
+  // Check if user is already in a couple
+  const { data: existing } = await supabase
+    .from("couples")
+    .select("id")
+    .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
+    .single();
+
+  if (existing) {
+    return { error: "You are already connected to a couple space." };
+  }
+
+  // Find the couple with this invite code
   const { data: couple, error: findError } = await supabase
     .from("couples")
     .select("*")
@@ -98,11 +142,10 @@ export async function joinCouple(code: string) {
   return { success: true };
 }
 
-// -------------------------------------------------------------
-// NEW ACTIONS: Mood, Battery, Miss You & Relationship Dates
-// -------------------------------------------------------------
+// ------------------------------------------------------------------
+//  MOOD, BATTERY, MISS YOU, DATES
+// ------------------------------------------------------------------
 
-// 1. Update Mood & Social Battery
 export async function updateStatusAction(
   coupleId: string,
   userKey: "user_1" | "user_2",
@@ -110,6 +153,13 @@ export async function updateStatusAction(
   battery: number,
 ) {
   const supabase = await getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Verify access
+  await verifyCoupleAccess(coupleId, user.id);
 
   const updateData =
     userKey === "user_1"
@@ -125,9 +175,15 @@ export async function updateStatusAction(
   revalidatePath("/");
 }
 
-// 2. Send "Miss You" Signal
 export async function sendMissYouAction(coupleId: string, userId: string) {
   const supabase = await getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Verify access
+  await verifyCoupleAccess(coupleId, user.id);
 
   const { error } = await supabase
     .from("couples")
@@ -141,7 +197,6 @@ export async function sendMissYouAction(coupleId: string, userId: string) {
   revalidatePath("/");
 }
 
-// 3. Update Relationship Start Date & Birthdays
 export async function updateCoupleDatesAction(
   coupleId: string,
   userKey: "user_1" | "user_2",
@@ -151,6 +206,13 @@ export async function updateCoupleDatesAction(
   },
 ) {
   const supabase = await getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Verify access
+  await verifyCoupleAccess(coupleId, user.id);
 
   const updateData: any = {};
   if (dates.startDate) updateData.start_date = dates.startDate;

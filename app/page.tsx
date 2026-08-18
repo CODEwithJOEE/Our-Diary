@@ -27,8 +27,9 @@ export default async function HomePage() {
       .from("entries")
       .select("*, comments(*)")
       .eq("couple_id", couple.id)
-      .order("created_at", { ascending: false });
-    entries = data || [];
+      .order("created_at", { ascending: false })
+      .limit(20); // limit to 20 most recent entries
+    entries = data || []; // ✅ fixed
   }
 
   const bgColor = couple?.bg_color || "#FAF7F2";

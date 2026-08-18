@@ -3,6 +3,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { verifyCoupleAccess } from "./couple"; // 👈 imported helper
 
 async function getSupabase() {
   const cookieStore = await cookies();
@@ -26,8 +27,10 @@ async function getSupabase() {
   );
 }
 
-// 1. Create Entry with Multiple Image Uploads
-// Palitan ang lumang createEntry sa app/actions/entries.ts ng ganito:
+// ------------------------------------------------------------------
+//  CREATE ENTRY
+// ------------------------------------------------------------------
+
 export async function createEntry(data: {
   title: string;
   content: string;
@@ -68,7 +71,10 @@ export async function createEntry(data: {
   return { success: true };
 }
 
-// 2. Delete Entry (Tiyak na mabubura pati files sa Supabase Storage!)
+// ------------------------------------------------------------------
+//  DELETE ENTRY (with storage cleanup)
+// ------------------------------------------------------------------
+
 export async function deleteEntry(entryId: string) {
   const supabase = await getSupabase();
   const {
@@ -77,7 +83,7 @@ export async function deleteEntry(entryId: string) {
 
   if (!user) throw new Error("Unauthorized");
 
-  // 1. Kunin muna ang entry sa Database
+  // 1. Get the entry (only the owner can delete)
   const { data: entry, error: fetchError } = await supabase
     .from("entries")
     .select("image_urls, image_url")
@@ -99,19 +105,14 @@ export async function deleteEntry(entryId: string) {
       urlsToDelete.push(entry.image_url);
     }
 
-    // 2. Extract relative paths mula sa Public URLs
+    // Extract relative paths from public URLs
     const filePaths = urlsToDelete
       .map((fullUrl) => {
         try {
-          // Binu-buo ang URL object
           const parsedUrl = new URL(fullUrl);
           const pathname = decodeURIComponent(parsedUrl.pathname);
-
-          // Hanapin ang "memories/" sa pathname
-          // Halimbawa ng pathname: /storage/v1/object/public/memories/USER_ID/FILENAME.png
           const parts = pathname.split("/memories/");
           if (parts.length > 1) {
-            // Ang ibabalik ay: "USER_ID/FILENAME.png"
             return parts[1];
           }
         } catch (e) {
@@ -123,7 +124,6 @@ export async function deleteEntry(entryId: string) {
 
     console.log("Files to be removed from Storage:", filePaths);
 
-    // 3. Subukang idelete sa Storage bucket ('memories')
     if (filePaths.length > 0) {
       const { data: deleteData, error: storageError } = await supabase.storage
         .from("memories")
@@ -137,7 +137,7 @@ export async function deleteEntry(entryId: string) {
     }
   }
 
-  // 4. Burahin ang mismong entry sa Database Table
+  // 4. Delete the entry from the database
   const { error } = await supabase
     .from("entries")
     .delete()
@@ -151,7 +151,10 @@ export async function deleteEntry(entryId: string) {
   return { success: true };
 }
 
-// 3. Update Entry
+// ------------------------------------------------------------------
+//  UPDATE ENTRY
+// ------------------------------------------------------------------
+
 export async function updateEntry(
   entryId: string,
   title: string,
@@ -179,15 +182,36 @@ export async function updateEntry(
   return { success: true };
 }
 
-// 4. Add Comment Action
+// ------------------------------------------------------------------
+//  ADD COMMENT (with access verification)
+// ------------------------------------------------------------------
+
 export async function addComment(entryId: string, content: string) {
   const supabase = await getSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
   if (!user) throw new Error("Unauthorized");
 
+  // Get user's couple
+  const { data: couple } = await supabase
+    .from("couples")
+    .select("id")
+    .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
+    .single();
+  if (!couple) throw new Error("No couple space found");
+
+  // Verify the entry belongs to that couple
+  const { data: entry } = await supabase
+    .from("entries")
+    .select("couple_id")
+    .eq("id", entryId)
+    .single();
+  if (!entry || entry.couple_id !== couple.id) {
+    throw new Error("You cannot comment on this entry");
+  }
+
+  // ✅ Insert the comment (was missing)
   const { error } = await supabase.from("comments").insert({
     entry_id: entryId,
     user_id: user.id,
@@ -200,7 +224,10 @@ export async function addComment(entryId: string, content: string) {
   return { success: true };
 }
 
-// 5. Update Couple Settings (Callsigns & Custom Theme Colors)
+// ------------------------------------------------------------------
+//  UPDATE COUPLE SETTINGS (with verification)
+// ------------------------------------------------------------------
+
 export async function updateCoupleSettings(
   coupleId: string,
   userKey: string,
@@ -213,6 +240,14 @@ export async function updateCoupleSettings(
   },
 ) {
   const supabase = await getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Verify user belongs to this couple
+  await verifyCoupleAccess(coupleId, user.id);
+
   const callsignField =
     userKey === "user_1" ? "user_1_callsign" : "user_2_callsign";
 

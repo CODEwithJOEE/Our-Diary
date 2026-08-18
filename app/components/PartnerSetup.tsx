@@ -39,6 +39,10 @@ export default function PartnerSetup({
     setLoading(false);
   };
 
+  // ✅ Check if partner already joined
+  const isConnected =
+    existingCouple?.user_2 !== null && existingCouple?.user_2 !== undefined;
+
   return (
     <div className="space-y-6">
       <div>
@@ -57,17 +61,34 @@ export default function PartnerSetup({
       )}
 
       {existingCouple ? (
-        /* Code generated, waiting for partner */
+        /* Code generated or already connected */
         <div className="p-6 bg-cream-50 rounded-2xl border border-cream-200 space-y-3">
-          <p className="text-xs font-medium text-charcoal-muted">
-            Share this code with your partner:
-          </p>
-          <div className="text-3xl font-mono font-bold tracking-widest text-rose-primary bg-white py-3 px-4 rounded-xl border border-cream-200 shadow-sm inline-block">
-            {existingCouple.invite_code}
-          </div>
-          <p className="text-[11px] text-charcoal-muted">
-            Waiting for them to enter this code on their account...
-          </p>
+          {isConnected ? (
+            <>
+              <p className="text-sm font-semibold text-green-600 flex items-center gap-2">
+                <span className="text-xl">🎉</span> You're connected with your
+                partner!
+              </p>
+              <p className="text-xs text-charcoal-muted">
+                Your invite code:{" "}
+                <span className="font-mono font-bold">
+                  {existingCouple.invite_code}
+                </span>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-medium text-charcoal-muted">
+                Share this code with your partner:
+              </p>
+              <div className="text-3xl font-mono font-bold tracking-widest text-rose-primary bg-white py-3 px-4 rounded-xl border border-cream-200 shadow-sm inline-block">
+                {existingCouple.invite_code}
+              </div>
+              <p className="text-[11px] text-charcoal-muted">
+                Waiting for them to enter this code on their account...
+              </p>
+            </>
+          )}
         </div>
       ) : (
         /* Choice to Create or Enter Code */

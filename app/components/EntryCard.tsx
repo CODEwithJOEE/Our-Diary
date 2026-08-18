@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation"; // ✅ added
 import { deleteEntry, updateEntry, addComment } from "@/app/actions/entries";
 import { getYouTubeEmbedUrl } from "@/lib/utils";
 import {
@@ -25,6 +26,8 @@ export default function EntryCard({
   authorCallsign?: string;
   couple?: any;
 }) {
+  const router = useRouter(); // ✅ added
+
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(entry.title);
   const [content, setContent] = useState(entry.content);
@@ -55,6 +58,7 @@ export default function EntryCard({
     setLoading(true);
     try {
       await deleteEntry(entry.id);
+      router.refresh(); // ✅ refresh page after deletion
     } catch (err: any) {
       alert(err.message || "Failed to delete");
     } finally {
@@ -68,6 +72,7 @@ export default function EntryCard({
     try {
       await updateEntry(entry.id, title, content, entry.mood, youtubeUrl);
       setIsEditing(false);
+      router.refresh(); // ✅ refresh page after update
     } catch (err: any) {
       alert(err.message || "Failed to update");
     } finally {
@@ -82,6 +87,7 @@ export default function EntryCard({
     try {
       await addComment(entry.id, newComment);
       setNewComment("");
+      router.refresh(); // ✅ refresh to show new comment
     } catch (err: any) {
       alert(err.message || "Failed to comment");
     } finally {

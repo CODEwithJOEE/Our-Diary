@@ -28,6 +28,31 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated");
 
+      // ✅ File validation
+      const allowedTypes = [
+        "image/png",
+        "image/jpeg",
+        "image/jpg",
+        "image/webp",
+      ];
+      const maxSize = 10 * 1024 * 1024;
+      const validFiles = files.filter((file) => {
+        if (!allowedTypes.includes(file.type)) {
+          alert(`"${file.name}" is not a supported image type.`);
+          return false;
+        }
+        if (file.size > maxSize) {
+          alert(`"${file.name}" exceeds 10MB limit.`);
+          return false;
+        }
+        return true;
+      });
+      if (validFiles.length !== files.length) {
+        setFiles(validFiles);
+        setLoading(false);
+        return;
+      }
+
       const { data: coupleData } = await supabase
         .from("couples")
         .select("id")
@@ -36,8 +61,8 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
 
       if (!coupleData) throw new Error("Couple space not found");
 
-      // 1. Upload all files to Supabase Storage
-      const uploadPromises = files.map(async (file, index) => {
+      // ✅ Parallel uploads
+      const uploadPromises = validFiles.map(async (file, index) => {
         const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
         const fileName = `${coupleData.id}/${Date.now()}-${index}.${fileExt}`;
         const contentType =
@@ -58,10 +83,9 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
 
       const publicUrls = await Promise.all(uploadPromises);
 
-      // 2. Save ONE entry in the database (with user_id included)
       const { error: dbError } = await supabase.from("entries").insert({
         couple_id: coupleData.id,
-        user_id: user.id, // Fixes not-null constraint!
+        user_id: user.id,
         title,
         content: "Uploaded photo memory 📸",
         mood: "📸 Memory",
@@ -74,11 +98,10 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
         throw new Error(dbError.message);
       }
 
-      // Reset form & Refresh UI
       setTitle("");
       setFiles([]);
       setIsOpen(false);
-      router.refresh();
+      router.refresh(); // ✅ refresh
     } catch (error: any) {
       alert(error.message || "Error uploading photos");
     } finally {
