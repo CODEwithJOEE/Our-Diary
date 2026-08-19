@@ -75,6 +75,7 @@ export default function DaysTogetherCard({
             month: "short",
             day: "numeric",
             year: "numeric",
+            timeZone: "UTC", // ✅ FIXED: Prevents off-by-one-day for US users
           })}
         </span>
       </div>

@@ -270,8 +270,16 @@ export default function EntryCard({
               {entry.comments?.length || 0} Comments
             </button>
 
-            <span className="text-[10px] opacity-60 font-mono">
-              {new Date(entry.created_at).toLocaleDateString()}
+            <span
+              className="text-[10px] opacity-60 font-mono"
+              suppressHydrationWarning
+            >
+              {new Date(entry.created_at).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                timeZone: "UTC", // ✅ FIXED: Matches server rendering
+              })}
             </span>
           </div>
 
