@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import webpush from "web-push"; // ✅ Fixed import
+import webpush from "web-push";
 
 webpush.setVapidDetails(
-  "mailto:your-email@example.com", // Change to your email
+  "mailto:joemarie27r@gmail.com",
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
   process.env.VAPID_PRIVATE_KEY!,
 );

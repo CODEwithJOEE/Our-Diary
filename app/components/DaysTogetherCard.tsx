@@ -14,9 +14,11 @@ export default function DaysTogetherCard({
 
   useEffect(() => {
     if (!couple?.start_date) return;
-    const start = new Date(couple.start_date);
+    // Normalize to UTC to avoid timezone shifts
+    const start = new Date(couple.start_date + "T00:00:00Z");
     const now = new Date();
-    const diffTime = Math.abs(now.getTime() - start.getTime());
+    // Compare UTC timestamps
+    const diffTime = now.getTime() - start.getTime();
     setTotalDays(Math.floor(diffTime / (1000 * 60 * 60 * 24)));
   }, [couple?.start_date]);
 
@@ -25,7 +27,7 @@ export default function DaysTogetherCard({
   const primaryColor = couple?.primary_color || "#E17055";
   const cardColor = couple?.card_color || "#FFFFFF";
   const textColor = couple?.text_color || "#2D3436";
-  const start = new Date(couple.start_date);
+  const start = new Date(couple.start_date + "T00:00:00Z"); // UTC
 
   // Convert to Years and Months (only once totalDays is known)
   const years = totalDays !== null ? Math.floor(totalDays / 365) : 0;
@@ -75,7 +77,7 @@ export default function DaysTogetherCard({
             month: "short",
             day: "numeric",
             year: "numeric",
-            timeZone: "UTC", // ✅ FIXED: Prevents off-by-one-day for US users
+            timeZone: "UTC", // Ensures server/client match
           })}
         </span>
       </div>

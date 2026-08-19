@@ -1,6 +1,6 @@
 "use client";
 
-import { Cake, Heart, Sparkles, Calendar } from "lucide-react";
+import { Cake, Heart, Sparkles } from "lucide-react";
 
 export default function MilestoneCountdown({
   couple,
@@ -24,23 +24,23 @@ export default function MilestoneCountdown({
     : couple.user_1_birthday;
   const startDateStr = couple.start_date;
 
-  // Helper to calculate days remaining until next occurrence of a date (MM-DD)
+  // Helper to calculate days remaining until next occurrence (UTC)
   const getDaysUntil = (dateString: string) => {
     if (!dateString) return null;
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0); // UTC midnight
 
-    const target = new Date(dateString);
+    // Parse date as UTC (YYYY-MM-DD)
+    const target = new Date(dateString + "T00:00:00Z");
     const nextEvent = new Date(
-      today.getFullYear(),
-      target.getMonth(),
-      target.getDate(),
+      today.getUTCFullYear(),
+      target.getUTCMonth(),
+      target.getUTCDate(),
     );
-
-    // If date has passed this year, set to next year
-    if (nextEvent < today) {
-      nextEvent.setFullYear(today.getFullYear() + 1);
+    // If date has passed this year, move to next year
+    if (nextEvent.getTime() < today.getTime()) {
+      nextEvent.setUTCFullYear(today.getUTCFullYear() + 1);
     }
 
     const diff = nextEvent.getTime() - today.getTime();
@@ -58,7 +58,6 @@ export default function MilestoneCountdown({
     milestones.push({
       label: "Next Anniversary",
       days: daysToAnniversary,
-      icon: Heart,
       emoji: "💖",
     });
   }
@@ -67,7 +66,6 @@ export default function MilestoneCountdown({
     milestones.push({
       label: `${partnerCallsign.trim()}'s Birthday`,
       days: daysToPartnerBirthday,
-      icon: Cake,
       emoji: "🎂",
     });
   }
@@ -76,7 +74,6 @@ export default function MilestoneCountdown({
     milestones.push({
       label: "Your Birthday",
       days: daysToMyBirthday,
-      icon: Cake,
       emoji: "🎉",
     });
   }
@@ -94,7 +91,7 @@ export default function MilestoneCountdown({
 
   return (
     <div
-      suppressHydrationWarning // 👈 ILAGAY DIN DITO SA PINAKALABAS NA DIV!
+      suppressHydrationWarning
       className="p-4 rounded-3xl border border-black/5 shadow-sm space-y-3 transition-colors"
       style={{ backgroundColor: cardColor, color: textColor }}
     >

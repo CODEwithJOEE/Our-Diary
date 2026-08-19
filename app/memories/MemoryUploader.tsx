@@ -34,6 +34,7 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
         "image/jpeg",
         "image/jpg",
         "image/webp",
+        "image/heic",
       ];
       const maxSize = 10 * 1024 * 1024;
       const validFiles = files.filter((file) => {
