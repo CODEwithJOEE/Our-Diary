@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server"; // ✅ FIXED
 import PartnerSetup from "./components/PartnerSetup";
 import EntryCard from "@/app/components/EntryCard";
 import DashboardWidgets from "@/app/components/DashboardWidgets";
 import NewEntryModal from "./components/NewEntryModal";
 import Navbar from "./components/Navbar";
+import { RealtimeWrapper } from "./components/RealtimeWrapper";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -28,8 +29,8 @@ export default async function HomePage() {
       .select("*, comments(*)")
       .eq("couple_id", couple.id)
       .order("created_at", { ascending: false })
-      .limit(20); // limit to 20 most recent entries
-    entries = data || []; // ✅ fixed
+      .limit(20);
+    entries = data || [];
   }
 
   const bgColor = couple?.bg_color || "#FAF7F2";
@@ -63,40 +64,42 @@ export default async function HomePage() {
           </div>
         ) : (
           <>
-            <NewEntryModal couple={couple} />
-            <DashboardWidgets couple={couple} user={user} />
-            <div className="space-y-4">
-              <h2 className="text-lg font-serif font-bold">Recent Entries</h2>
-              {entries.length === 0 ? (
-                <div
-                  className="p-8 rounded-3xl border border-black/5 text-center space-y-2 shadow-sm"
-                  style={{ backgroundColor: cardColor }}
-                >
-                  <p className="text-2xl">✍️</p>
-                  <p className="text-sm font-semibold">No entries yet</p>
-                  <p className="text-xs opacity-70">
-                    Write your first memory above to kick start your shared
-                    diary!
-                  </p>
-                </div>
-              ) : (
-                entries.map((entry) => {
-                  const authorCallsign =
-                    entry.user_id === couple.user_1
-                      ? couple.user_1_callsign || "Babe 💕"
-                      : couple.user_2_callsign || "Honey 🍯";
-                  return (
-                    <EntryCard
-                      key={entry.id}
-                      entry={entry}
-                      currentUserId={user.id}
-                      authorCallsign={authorCallsign}
-                      couple={couple}
-                    />
-                  );
-                })
-              )}
-            </div>
+            <RealtimeWrapper coupleId={couple.id}>
+              <NewEntryModal couple={couple} />
+              <DashboardWidgets couple={couple} user={user} />
+              <div className="space-y-4">
+                <h2 className="text-lg font-serif font-bold">Recent Entries</h2>
+                {entries.length === 0 ? (
+                  <div
+                    className="p-8 rounded-3xl border border-black/5 text-center space-y-2 shadow-sm"
+                    style={{ backgroundColor: cardColor }}
+                  >
+                    <p className="text-2xl">✍️</p>
+                    <p className="text-sm font-semibold">No entries yet</p>
+                    <p className="text-xs opacity-70">
+                      Write your first memory above to kick start your shared
+                      diary!
+                    </p>
+                  </div>
+                ) : (
+                  entries.map((entry) => {
+                    const authorCallsign =
+                      entry.user_id === couple.user_1
+                        ? couple.user_1_callsign || "Babe 💕"
+                        : couple.user_2_callsign || "Honey 🍯";
+                    return (
+                      <EntryCard
+                        key={entry.id}
+                        entry={entry}
+                        currentUserId={user.id}
+                        authorCallsign={authorCallsign}
+                        couple={couple}
+                      />
+                    );
+                  })
+                )}
+              </div>
+            </RealtimeWrapper>
           </>
         )}
       </main>

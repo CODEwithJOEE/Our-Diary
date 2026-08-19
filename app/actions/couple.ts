@@ -185,6 +185,23 @@ export async function sendMissYouAction(coupleId: string, userId: string) {
   // Verify access
   await verifyCoupleAccess(coupleId, user.id);
 
+  // Get couple data to find partner
+  const { data: couple } = await supabase
+    .from("couples")
+    .select("*")
+    .eq("id", coupleId)
+    .single();
+
+  if (!couple) throw new Error("Couple not found");
+
+  // Determine partner ID and callsign
+  const isUser1 = couple.user_1 === user.id;
+  const partnerId = isUser1 ? couple.user_2 : couple.user_1;
+  const userCallsign = isUser1
+    ? couple.user_1_callsign || "Partner"
+    : couple.user_2_callsign || "Partner";
+
+  // Update the database
   const { error } = await supabase
     .from("couples")
     .update({
@@ -194,39 +211,48 @@ export async function sendMissYouAction(coupleId: string, userId: string) {
     .eq("id", coupleId);
 
   if (error) throw new Error(error.message);
+
+  // ✅ Send push notification to partner
+  if (partnerId) {
+    await sendPushNotification(
+      partnerId,
+      "Miss You! 💕",
+      `${userCallsign} just sent you a heart!`,
+      "/",
+    );
+  }
+
   revalidatePath("/");
 }
 
-export async function updateCoupleDatesAction(
-  coupleId: string,
-  userKey: "user_1" | "user_2",
-  dates: {
-    startDate?: string;
-    birthday?: string;
-  },
+// Helper to send push notifications
+async function sendPushNotification(
+  userId: string,
+  title: string,
+  body: string,
+  url: string = "/",
 ) {
   const supabase = await getSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  const { data: subscription } = await supabase
+    .from("push_subscriptions")
+    .select("subscription")
+    .eq("user_id", userId)
+    .single();
 
-  // Verify access
-  await verifyCoupleAccess(coupleId, user.id);
+  if (!subscription) return;
 
-  const updateData: any = {};
-  if (dates.startDate) updateData.start_date = dates.startDate;
-  if (dates.birthday) {
-    if (userKey === "user_1") updateData.user_1_birthday = dates.birthday;
-    else updateData.user_2_birthday = dates.birthday;
+  try {
+    await fetch(process.env.NEXT_PUBLIC_APP_URL + "/api/notifications/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        subscription: subscription.subscription,
+        title,
+        body,
+        url,
+      }),
+    });
+  } catch (error) {
+    console.error("Failed to send push notification:", error);
   }
-
-  const { error } = await supabase
-    .from("couples")
-    .update(updateData)
-    .eq("id", coupleId);
-
-  if (error) throw new Error(error.message);
-  revalidatePath("/settings");
-  revalidatePath("/");
 }

@@ -32,9 +32,20 @@ export default async function SettingsPage() {
     .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
     .single();
 
+  // ✅ Get entries for PDF export
+  let entries: any[] = [];
+  if (couple) {
+    const { data } = await supabase
+      .from("entries")
+      .select("*")
+      .eq("couple_id", couple.id)
+      .order("created_at", { ascending: false });
+    entries = data || [];
+  }
+
   return (
     <>
-      <SettingsClient user={user} couple={couple} />
+      <SettingsClient user={user} couple={couple} entries={entries} />
       <Navbar />
     </>
   );

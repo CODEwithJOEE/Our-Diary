@@ -267,3 +267,41 @@ export async function updateCoupleSettings(
   revalidatePath("/", "layout");
   return { success: true };
 }
+
+// ------------------------------------------------------------------
+//  UPDATE COUPLE DATES (FIX: Added missing export)
+// ------------------------------------------------------------------
+
+export async function updateCoupleDatesAction(
+  coupleId: string,
+  userKey: "user_1" | "user_2",
+  dates: {
+    startDate: string;
+    birthday: string;
+  },
+) {
+  const supabase = await getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Verify user belongs to this couple
+  await verifyCoupleAccess(coupleId, user.id);
+
+  const birthdayField =
+    userKey === "user_1" ? "user_1_birthday" : "user_2_birthday";
+
+  const { error } = await supabase
+    .from("couples")
+    .update({
+      start_date: dates.startDate,
+      [birthdayField]: dates.birthday,
+    })
+    .eq("id", coupleId);
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}

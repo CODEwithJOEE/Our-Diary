@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { updateCoupleSettings } from "@/app/actions/entries";
-import { updateCoupleDatesAction } from "@/app/actions/couple";
+import {
+  updateCoupleSettings,
+  updateCoupleDatesAction,
+} from "@/app/actions/entries";
 import {
   Copy,
   Check,
@@ -16,6 +18,7 @@ import {
   RotateCcw,
   Calendar,
 } from "lucide-react";
+import { ExportPDF } from "@/app/components/ExportPDF";
 
 // Preset Palettes
 const PALETTES = [
@@ -51,9 +54,11 @@ const PALETTES = [
 export default function SettingsClient({
   user,
   couple,
+  entries = [],
 }: {
   user: any;
   couple: any;
+  entries?: any[];
 }) {
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -358,7 +363,10 @@ export default function SettingsClient({
             </button>
           </form>
         )}
-
+        <div className="space-y-3 pt-3 border-t border-black/10">
+          <label className="text-xs font-semibold">📄 Export Your Diary</label>
+          <ExportPDF entries={entries} couple={couple} user={user} />
+        </div>
         {/* Shared Space Status */}
         {couple && (
           <div
