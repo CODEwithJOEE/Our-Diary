@@ -211,48 +211,4 @@ export async function sendMissYouAction(coupleId: string, userId: string) {
     .eq("id", coupleId);
 
   if (error) throw new Error(error.message);
-
-  // ✅ Send push notification to partner
-  if (partnerId) {
-    await sendPushNotification(
-      partnerId,
-      "Miss You! 💕",
-      `${userCallsign} just sent you a heart!`,
-      "/",
-    );
-  }
-
-  revalidatePath("/");
-}
-
-// Helper to send push notifications
-async function sendPushNotification(
-  userId: string,
-  title: string,
-  body: string,
-  url: string = "/",
-) {
-  const supabase = await getSupabase();
-  const { data: subscription } = await supabase
-    .from("push_subscriptions")
-    .select("subscription")
-    .eq("user_id", userId)
-    .single();
-
-  if (!subscription) return;
-
-  try {
-    await fetch(process.env.NEXT_PUBLIC_APP_URL + "/api/notifications/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        subscription: subscription.subscription,
-        title,
-        body,
-        url,
-      }),
-    });
-  } catch (error) {
-    console.error("Failed to send push notification:", error);
-  }
 }
