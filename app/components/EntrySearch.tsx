@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Search, Filter, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 const MOOD_FILTERS = [
   "All",
@@ -15,9 +15,11 @@ const MOOD_FILTERS = [
 
 export function EntrySearch({
   entries,
+  primaryColor = "#E17055",
   children,
 }: {
   entries: any[];
+  primaryColor?: string;
   children: (filtered: any[]) => React.ReactNode;
 }) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,9 +80,7 @@ export function EntrySearch({
               }`}
               style={{
                 backgroundColor:
-                  selectedMood === mood
-                    ? entries[0]?.couple?.primary_color || "#E17055"
-                    : "transparent",
+                  selectedMood === mood ? primaryColor : "transparent",
               }}
             >
               {mood === "All" ? "All 📋" : mood}

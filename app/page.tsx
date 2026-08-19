@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server"; // ✅ FIXED
+import { createClient } from "@/lib/supabase/server";
 import PartnerSetup from "./components/PartnerSetup";
 import EntryCard from "@/app/components/EntryCard";
 import DashboardWidgets from "@/app/components/DashboardWidgets";
 import NewEntryModal from "./components/NewEntryModal";
 import Navbar from "./components/Navbar";
 import { RealtimeWrapper } from "./components/RealtimeWrapper";
+import { EntrySearch } from "@/app/components/EntrySearch"; // 👈 new import
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -36,6 +37,7 @@ export default async function HomePage() {
   const bgColor = couple?.bg_color || "#FAF7F2";
   const cardColor = couple?.card_color || "#FFFFFF";
   const textColor = couple?.text_color || "#2D3436";
+  const primaryColor = couple?.primary_color || "#E17055";
 
   return (
     <div
@@ -82,21 +84,26 @@ export default async function HomePage() {
                     </p>
                   </div>
                 ) : (
-                  entries.map((entry) => {
-                    const authorCallsign =
-                      entry.user_id === couple.user_1
-                        ? couple.user_1_callsign || "Babe 💕"
-                        : couple.user_2_callsign || "Honey 🍯";
-                    return (
-                      <EntryCard
-                        key={entry.id}
-                        entry={entry}
-                        currentUserId={user.id}
-                        authorCallsign={authorCallsign}
-                        couple={couple}
-                      />
-                    );
-                  })
+                  // 👇 Wrap with EntrySearch and pass primaryColor
+                  <EntrySearch entries={entries} primaryColor={primaryColor}>
+                    {(filteredEntries) =>
+                      filteredEntries.map((entry) => {
+                        const authorCallsign =
+                          entry.user_id === couple.user_1
+                            ? couple.user_1_callsign || "Babe 💕"
+                            : couple.user_2_callsign || "Honey 🍯";
+                        return (
+                          <EntryCard
+                            key={entry.id}
+                            entry={entry}
+                            currentUserId={user.id}
+                            authorCallsign={authorCallsign}
+                            couple={couple}
+                          />
+                        );
+                      })
+                    }
+                  </EntrySearch>
                 )}
               </div>
             </RealtimeWrapper>
