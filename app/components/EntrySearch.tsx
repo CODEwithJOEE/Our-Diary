@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Search, X } from "lucide-react";
+import EntryCard from "@/app/components/EntryCard";
 
 const MOOD_FILTERS = [
   "All",
@@ -13,15 +14,19 @@ const MOOD_FILTERS = [
   "📸 Memory",
 ];
 
+interface EntrySearchProps {
+  entries: any[];
+  primaryColor?: string;
+  couple: any;
+  currentUserId: string;
+}
+
 export function EntrySearch({
   entries,
   primaryColor = "#E17055",
-  children,
-}: {
-  entries: any[];
-  primaryColor?: string;
-  children: (filtered: any[]) => React.ReactNode;
-}) {
+  couple,
+  currentUserId,
+}: EntrySearchProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMood, setSelectedMood] = useState("All");
 
@@ -33,8 +38,8 @@ export function EntrySearch({
       const query = searchQuery.toLowerCase().trim();
       filtered = filtered.filter(
         (entry) =>
-          entry.title.toLowerCase().includes(query) ||
-          entry.content.toLowerCase().includes(query),
+          entry.title?.toLowerCase().includes(query) ||
+          entry.content?.toLowerCase().includes(query),
       );
     }
 
@@ -94,7 +99,25 @@ export function EntrySearch({
         Showing {filteredEntries.length} of {entries.length} entries
       </div>
 
-      {children(filteredEntries)}
+      {/* Entry Cards List */}
+      <div className="space-y-4">
+        {filteredEntries.map((entry) => {
+          const authorCallsign =
+            entry.user_id === couple.user_1
+              ? couple.user_1_callsign || "Babe 💖"
+              : couple.user_2_callsign || "Honey 🍯";
+
+          return (
+            <EntryCard
+              key={entry.id}
+              entry={entry}
+              currentUserId={currentUserId}
+              authorCallsign={authorCallsign}
+              couple={couple}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

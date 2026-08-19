@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Navbar from "../components/Navbar";
 import MemoryUploader from "@/app/memories/MemoryUploader";
-import { EntrySearch } from "@/app/components/EntrySearch";
+import MemoriesGallery from "@/app/memories/MemoriesGallery"; // ✅ Import new component
 
 export default async function MemoriesPage() {
   const cookieStore = await cookies();
@@ -50,21 +50,6 @@ export default async function MemoriesPage() {
   const textColor = couple?.text_color || "#2D3436";
   const primaryColor = couple?.primary_color || "#E17055";
 
-  // Helper to flatten entries into photos
-  const flattenPhotos = (entries: any[]) => {
-    return entries.flatMap((entry) => {
-      const urls =
-        entry.image_urls || (entry.image_url ? [entry.image_url] : []);
-      return urls.map((url: string, idx: number) => ({
-        id: `${entry.id}-${idx}`,
-        title: entry.title,
-        image_url: url,
-        created_at: entry.created_at,
-        entryId: entry.id, // optional for debugging
-      }));
-    });
-  };
-
   return (
     <div
       className="min-h-screen pb-24 transition-colors duration-300"
@@ -98,50 +83,11 @@ export default async function MemoriesPage() {
               </p>
             </div>
           ) : (
-            <EntrySearch entries={entries} primaryColor={primaryColor}>
-              {(filteredEntries) => {
-                const photos = flattenPhotos(filteredEntries);
-                if (photos.length === 0) {
-                  return (
-                    <div
-                      className="p-8 rounded-3xl border border-black/5 text-center space-y-2 shadow-sm"
-                      style={{ backgroundColor: cardColor }}
-                    >
-                      <p className="text-2xl">🔍</p>
-                      <p className="text-sm font-semibold">No photos match</p>
-                      <p className="text-xs opacity-70">
-                        Try adjusting your search or filters.
-                      </p>
-                    </div>
-                  );
-                }
-                return (
-                  <div className="grid grid-cols-2 gap-3">
-                    {photos.map((photo) => (
-                      <div
-                        key={photo.id}
-                        className="group relative rounded-2xl overflow-hidden border border-black/5 shadow-sm aspect-square"
-                        style={{ backgroundColor: cardColor }}
-                      >
-                        <img
-                          src={photo.image_url}
-                          alt={photo.title}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
-                          <p className="text-white font-medium text-xs truncate">
-                            {photo.title}
-                          </p>
-                          <p className="text-white/80 text-[10px]">
-                            {new Date(photo.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              }}
-            </EntrySearch>
+            <MemoriesGallery
+              entries={entries}
+              primaryColor={primaryColor}
+              cardColor={cardColor}
+            />
           )}
         </div>
       </main>

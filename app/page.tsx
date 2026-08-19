@@ -84,26 +84,12 @@ export default async function HomePage() {
                     </p>
                   </div>
                 ) : (
-                  // 👇 Wrap with EntrySearch and pass primaryColor
-                  <EntrySearch entries={entries} primaryColor={primaryColor}>
-                    {(filteredEntries) =>
-                      filteredEntries.map((entry) => {
-                        const authorCallsign =
-                          entry.user_id === couple.user_1
-                            ? couple.user_1_callsign || "Babe 💕"
-                            : couple.user_2_callsign || "Honey 🍯";
-                        return (
-                          <EntryCard
-                            key={entry.id}
-                            entry={entry}
-                            currentUserId={user.id}
-                            authorCallsign={authorCallsign}
-                            couple={couple}
-                          />
-                        );
-                      })
-                    }
-                  </EntrySearch>
+                  <EntrySearch
+                    entries={entries}
+                    primaryColor={primaryColor}
+                    couple={couple}
+                    currentUserId={user.id}
+                  />
                 )}
               </div>
             </RealtimeWrapper>
