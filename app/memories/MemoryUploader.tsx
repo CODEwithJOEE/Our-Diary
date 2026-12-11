@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { IMAGE_EXTENSIONS } from "@/lib/validation";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 
@@ -64,14 +65,14 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
 
       // ✅ Parallel uploads
       const uploadPromises = validFiles.map(async (file, index) => {
-        const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
+        const fileExt = IMAGE_EXTENSIONS[file.type] || "jpg";
         const fileName = `${coupleData.id}/${Date.now()}-${index}.${fileExt}`;
         const contentType =
           file.type || (fileExt === "heic" ? "image/heic" : "image/jpeg");
 
         const { error: uploadError } = await supabase.storage
           .from("memories")
-          .upload(fileName, file, { contentType, upsert: true });
+          .upload(fileName, file, { contentType, upsert: false });
 
         if (uploadError) throw uploadError;
 

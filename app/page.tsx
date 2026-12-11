@@ -21,7 +21,7 @@ export default async function HomePage() {
     .from("couples")
     .select("*")
     .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
-    .single();
+    .maybeSingle();
 
   let entries: any[] = [];
   if (couple) {

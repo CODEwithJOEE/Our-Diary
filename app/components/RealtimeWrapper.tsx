@@ -17,8 +17,6 @@ export function RealtimeWrapper({
   useEffect(() => {
     if (!coupleId) return;
 
-    console.log("🔄 Setting up real-time sync for couple:", coupleId);
-
     // Subscribe to entries changes
     const channel = supabase
       .channel(`entries-${coupleId}`)
@@ -31,7 +29,6 @@ export function RealtimeWrapper({
           filter: `couple_id=eq.${coupleId}`,
         },
         (payload) => {
-          console.log("📝 Entry changed:", payload);
           router.refresh(); // Refresh the page to show new data
         },
       )
@@ -44,12 +41,10 @@ export function RealtimeWrapper({
           filter: `id=eq.${coupleId}`,
         },
         (payload) => {
-          console.log("💕 Couple updated:", payload);
           router.refresh();
         },
       )
       .subscribe((status) => {
-        console.log("🔌 Realtime status:", status);
       });
 
     // Cleanup on unmount

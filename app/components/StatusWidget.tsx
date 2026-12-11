@@ -22,8 +22,6 @@ export default function StatusWidget({
   couple: any;
 }) {
   const isUser1 = couple?.user_1 === user.id;
-  const myKey = isUser1 ? "user_1" : "user_2";
-  const partnerKey = isUser1 ? "user_2" : "user_1";
 
   // Current User Values
   const myMood = isUser1 ? couple?.user_1_mood : couple?.user_2_mood;
@@ -54,7 +52,7 @@ export default function StatusWidget({
     setMood(newMood);
     setBattery(newBattery);
     try {
-      await updateStatusAction(couple.id, myKey, newMood, newBattery);
+      await updateStatusAction(couple.id, newMood, newBattery);
     } catch (e) {
       console.error(e);
     }
@@ -66,7 +64,7 @@ export default function StatusWidget({
     setTimeout(() => setHeartBurst(false), 1500);
 
     try {
-      await sendMissYouAction(couple.id, user.id);
+      await sendMissYouAction(couple.id);
     } catch (e) {
       console.error(e);
     } finally {

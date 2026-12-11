@@ -1,24 +1,11 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import Navbar from "../components/Navbar";
 import EventForm from "@/app/calendar/EventForm";
 import EventCard from "@/app/calendar/EventCard";
 
 export default async function CalendarPage() {
-  const cookieStore = await cookies();
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-      },
-    },
-  );
+  const supabase = await createClient();
 
   const {
     data: { user },
@@ -31,7 +18,7 @@ export default async function CalendarPage() {
     .from("couples")
     .select("*")
     .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
-    .single();
+    .maybeSingle();
 
   let events: any[] = [];
   if (couple) {

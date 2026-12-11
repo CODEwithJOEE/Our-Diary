@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   updateCoupleSettings,
   updateCoupleDatesAction,
-} from "@/app/actions/entries";
+} from "@/app/actions/couple";
 import {
   Copy,
   Check,
@@ -69,7 +69,7 @@ export default function SettingsClient({
 
   const [callsign, setCallsign] = useState(currentCallsign || "Babe 💕");
   const [startDate, setStartDate] = useState(
-    couple?.start_date || "2023-01-01",
+    couple?.start_date || "",
   );
   const [birthday, setBirthday] = useState(
     userKey === "user_1"
@@ -112,14 +112,14 @@ export default function SettingsClient({
     if (!couple) return;
     setLoading(true);
     try {
-      await updateCoupleSettings(couple.id, userKey, callsign, {
+      await updateCoupleSettings(couple.id, callsign, {
         bgColor,
         cardColor,
         primaryColor,
         textColor,
       });
 
-      await updateCoupleDatesAction(couple.id, userKey, {
+      await updateCoupleDatesAction(couple.id, {
         startDate,
         birthday,
       });

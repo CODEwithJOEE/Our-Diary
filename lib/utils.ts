@@ -5,7 +5,9 @@ export function getYouTubeEmbedUrl(url: string | null) {
     /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
   const match = url.match(regExp);
 
-  return match && match[2].length === 11
+  // A real video id is exactly 11 chars of [A-Za-z0-9_-]. Checking the
+  // characters too stops values like "../abc" from altering the embed path.
+  return match && /^[\w-]{11}$/.test(match[2])
     ? `https://www.youtube.com/embed/${match[2]}`
     : null;
 }
