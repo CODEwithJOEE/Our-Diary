@@ -69,46 +69,21 @@ export async function joinCouple(code: string) {
     return { error: "Invalid invite code. Please check and try again." };
   }
 
-  const { data: existing } = await supabase
-    .from("couples")
-    .select("id")
-    .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
-    .maybeSingle();
+  // All checks and the claim happen atomically inside the database function
+  // (supabase/01_join_couple_function.sql). The app can no longer read other
+  // couples' rows, so it cannot look the code up itself.
+  const { error } = await supabase.rpc("join_couple", {
+    p_code: formattedCode,
+  });
 
-  if (existing) {
-    return { error: "You are already connected to a couple space." };
-  }
-
-  const { data: couple } = await supabase
-    .from("couples")
-    .select("id, user_1, user_2")
-    .eq("invite_code", formattedCode)
-    .maybeSingle();
-
-  if (!couple) {
-    return { error: "Invalid invite code. Please check and try again." };
-  }
-  if (couple.user_1 === user.id) {
-    return { error: "You created this invite code!" };
-  }
-  if (couple.user_2) {
-    return { error: "This invite code has already been used." };
-  }
-
-  // `.is("user_2", null)` makes the claim atomic: if two people submit the
-  // same code at the same time, only one update matches.
-  const { data: joined, error: updateError } = await supabase
-    .from("couples")
-    .update({ user_2: user.id })
-    .eq("id", couple.id)
-    .is("user_2", null)
-    .select("id");
-
-  if (updateError) {
+  if (error) {
+    if (error.message.includes("already_in_couple")) {
+      return { error: "You are already connected to a couple space." };
+    }
+    if (error.message.includes("invalid_or_used_code")) {
+      return { error: "Invalid or already used invite code." };
+    }
     return { error: "Could not join. Please try again." };
-  }
-  if (!joined || joined.length === 0) {
-    return { error: "This invite code has already been used." };
   }
 
   revalidatePath("/");
