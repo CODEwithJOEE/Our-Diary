@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import ThemeSync from "@/app/components/ThemeSync";
 import Navbar from "../components/Navbar";
 import MemoryUploader from "@/app/memories/MemoryUploader";
 import MemoriesGallery from "@/app/memories/MemoriesGallery"; // ✅ Import new component
@@ -42,6 +43,7 @@ export default async function MemoriesPage() {
       className="min-h-screen pb-24 transition-colors duration-300"
       style={{ backgroundColor: bgColor, color: textColor }}
     >
+      <ThemeSync couple={couple} />
       {/* Header */}
       <header
         className="border-b border-black/5 px-6 py-4 sticky top-0 z-40 shadow-sm flex items-center justify-between backdrop-blur-md"

@@ -2,6 +2,12 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import {
+  THEME_COOKIE,
+  THEME_MAX_AGE,
+  encodeTheme,
+} from "@/lib/theme";
 import { createClient } from "@/lib/supabase/server";
 import { requireUserAndCouple } from "@/lib/supabase/access";
 import { cleanText, isIsoDate, isHexColor } from "@/lib/validation";
@@ -182,6 +188,18 @@ export async function updateCoupleSettings(
 
   if (error) throw new Error("Failed to save settings");
   if (!data || data.length === 0) throw new Error("Update was blocked");
+
+  // Mirror the colors in a cookie so the loader / first paint match the theme.
+  (await cookies()).set(
+    THEME_COOKIE,
+    encodeTheme({
+      bg: colors.bgColor,
+      card: colors.cardColor,
+      text: colors.textColor,
+      primary: colors.primaryColor,
+    }),
+    { path: "/", maxAge: THEME_MAX_AGE, sameSite: "lax" },
+  );
 
   revalidatePath("/", "layout");
   return { success: true };
