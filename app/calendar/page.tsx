@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Navbar from "../components/Navbar";
 import EventForm from "@/app/calendar/EventForm";
+import EventCard from "@/app/calendar/EventCard";
 
 export default async function CalendarPage() {
   const cookieStore = await cookies();
@@ -87,38 +88,7 @@ export default async function CalendarPage() {
           ) : (
             <div className="space-y-3">
               {events.map((event) => (
-                <div
-                  key={event.id}
-                  className="p-4 rounded-2xl border border-black/5 shadow-sm flex items-center justify-between"
-                  style={{ backgroundColor: cardColor }}
-                >
-                  <div className="space-y-1">
-                    <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor: `${primaryColor}1A`,
-                        color: primaryColor,
-                      }}
-                    >
-                      {event.category}
-                    </span>
-                    <h3 className="font-serif font-bold text-sm">
-                      {event.title}
-                    </h3>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs font-mono font-bold block">
-                      {new Date(event.event_date).toLocaleDateString(
-                        undefined,
-                        {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      )}
-                    </span>
-                  </div>
-                </div>
+                <EventCard key={event.id} event={event} couple={couple} />
               ))}
             </div>
           )}
