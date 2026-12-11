@@ -2,17 +2,23 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Edit2, Trash2, Check, X } from "lucide-react";
-import { updateEvent, deleteEvent } from "@/app/actions/events";
+import { Edit2, Trash2, Check, X, Circle, CheckCircle2 } from "lucide-react";
+import {
+  updateEvent,
+  deleteEvent,
+  toggleEventDone,
+} from "@/app/actions/events";
 
 const CATEGORIES = ["Date Night", "Anniversary", "Birthday", "Trip ✈️"];
 
 export default function EventCard({
   event,
   couple,
+  overdue = false,
 }: {
   event: any;
   couple: any;
+  overdue?: boolean;
 }) {
   const router = useRouter();
 
@@ -55,6 +61,19 @@ export default function EventCard({
     try {
       await updateEvent(event.id, { title, eventDate, category });
       setIsEditing(false);
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Failed to update");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleDone = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await toggleEventDone(event.id, !event.is_done);
       router.refresh();
     } catch (err: any) {
       setError(err.message || "Failed to update");
@@ -148,23 +167,53 @@ export default function EventCard({
 
   return (
     <div
-      className="p-4 rounded-2xl border border-black/5 shadow-sm space-y-2"
+      className={`p-4 rounded-2xl border border-black/5 shadow-sm space-y-2 transition-opacity ${
+        event.is_done ? "opacity-60" : ""
+      }`}
       style={{ backgroundColor: cardColor, color: textColor }}
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <span
-            className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-            style={{
-              backgroundColor: `${primaryColor}1A`,
-              color: primaryColor,
-            }}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={handleToggleDone}
+            disabled={loading}
+            aria-label={event.is_done ? "Mark as not done" : "Mark as done"}
+            className="shrink-0 disabled:opacity-50"
+            style={{ color: event.is_done ? primaryColor : undefined }}
           >
-            {event.category}
-          </span>
-          <h3 className="font-serif font-bold text-sm truncate">
-            {event.title}
-          </h3>
+            {event.is_done ? (
+              <CheckCircle2 className="w-6 h-6" />
+            ) : (
+              <Circle className="w-6 h-6 opacity-40" />
+            )}
+          </button>
+
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                style={{
+                  backgroundColor: `${primaryColor}1A`,
+                  color: primaryColor,
+                }}
+              >
+                {event.category}
+              </span>
+              {overdue && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  Passed
+                </span>
+              )}
+            </div>
+            <h3
+              className={`font-serif font-bold text-sm truncate ${
+                event.is_done ? "line-through" : ""
+              }`}
+            >
+              {event.title}
+            </h3>
+          </div>
         </div>
 
         <div className="text-right shrink-0">

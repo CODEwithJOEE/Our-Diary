@@ -49,6 +49,14 @@ export default async function CalendarPage() {
   const cardColor = couple?.card_color || "#FFFFFF";
   const textColor = couple?.text_color || "#2D3436";
   const primaryColor = couple?.primary_color || "#E17055";
+  // "Today" sa oras ng Pilipinas (UTC ang server ng Vercel)
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Manila",
+  });
+  const dateOf = (e: any) => String(e.event_date).slice(0, 10);
+
+  const upcomingEvents = events.filter((e) => !e.is_done);
+  const doneEvents = events.filter((e) => e.is_done).reverse(); // pinakabago muna
 
   return (
     <div
@@ -86,11 +94,31 @@ export default async function CalendarPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {events.map((event) => (
-                <EventCard key={event.id} event={event} couple={couple} />
-              ))}
-            </div>
+            <>
+              <div className="space-y-3">
+                {upcomingEvents.length === 0 ? (
+                  <p className="text-xs opacity-60">All caught up! 🎉</p>
+                ) : (
+                  upcomingEvents.map((event) => (
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      couple={couple}
+                      overdue={dateOf(event) < today}
+                    />
+                  ))
+                )}
+              </div>
+
+              {doneEvents.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  <h2 className="text-lg font-serif font-bold">Done ✅</h2>
+                  {doneEvents.map((event) => (
+                    <EventCard key={event.id} event={event} couple={couple} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </main>

@@ -73,3 +73,24 @@ export async function deleteEvent(eventId: string) {
   revalidatePath("/calendar");
   return { success: true };
 }
+
+export async function toggleEventDone(eventId: string, done: boolean) {
+  const supabase = await getEventForUser(eventId);
+
+  const { data, error } = await supabase
+    .from("events")
+    .update({
+      is_done: done,
+      completed_at: done ? new Date().toISOString() : null,
+    })
+    .eq("id", eventId)
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) {
+    throw new Error("Update was blocked. Check your Supabase RLS policy.");
+  }
+
+  revalidatePath("/calendar");
+  return { success: true };
+}
