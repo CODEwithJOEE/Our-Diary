@@ -3,6 +3,33 @@
 import { useState, useEffect } from "react";
 import { Heart, Sparkles } from "lucide-react";
 
+type YMD = { years: number; months: number; days: number };
+
+// Calendar-based na pagkuwenta (hindi 365/30 assumption)
+function getYMD(startStr: string, now: Date): YMD {
+  const [sy, sm, sd] = startStr.split("-").map(Number);
+
+  let years = now.getFullYear() - sy;
+  let months = now.getMonth() + 1 - sm;
+  let days = now.getDate() - sd;
+
+  if (days < 0) {
+    // humiram ng araw mula sa nakaraang buwan
+    const daysInPrevMonth = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      0,
+    ).getDate();
+    days += daysInPrevMonth;
+    months -= 1;
+  }
+  if (months < 0) {
+    months += 12;
+    years -= 1;
+  }
+  return { years, months, days };
+}
+
 export default function DaysTogetherCard({
   couple,
   user,
@@ -11,15 +38,16 @@ export default function DaysTogetherCard({
   user: any;
 }) {
   const [totalDays, setTotalDays] = useState<number | null>(null);
+  const [ymd, setYmd] = useState<YMD | null>(null);
 
   useEffect(() => {
     if (!couple?.start_date) return;
-    // Normalize to UTC to avoid timezone shifts
     const start = new Date(couple.start_date + "T00:00:00Z");
     const now = new Date();
-    // Compare UTC timestamps
-    const diffTime = now.getTime() - start.getTime();
-    setTotalDays(Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+    setTotalDays(
+      Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)),
+    );
+    setYmd(getYMD(couple.start_date, now));
   }, [couple?.start_date]);
 
   if (!couple?.start_date) return null;
@@ -27,13 +55,7 @@ export default function DaysTogetherCard({
   const primaryColor = couple?.primary_color || "#E17055";
   const cardColor = couple?.card_color || "#FFFFFF";
   const textColor = couple?.text_color || "#2D3436";
-  const start = new Date(couple.start_date + "T00:00:00Z"); // UTC
-
-  // Convert to Years and Months (only once totalDays is known)
-  const years = totalDays !== null ? Math.floor(totalDays / 365) : 0;
-  const remainingDaysAfterYears = totalDays !== null ? totalDays % 365 : 0;
-  const months = Math.floor(remainingDaysAfterYears / 30);
-  const days = remainingDaysAfterYears % 30;
+  const start = new Date(couple.start_date + "T00:00:00Z");
 
   return (
     <div
@@ -60,11 +82,13 @@ export default function DaysTogetherCard({
             </>
           )}
         </h1>
-        {totalDays !== null && (
+        {ymd && (
           <p className="text-xs font-medium opacity-70 mt-1">
-            {years > 0 && `${years} ${years === 1 ? "Year" : "Years"}, `}
-            {months > 0 && `${months} ${months === 1 ? "Month" : "Months"}, `}
-            {days} {days === 1 ? "Day" : "Days"}
+            {ymd.years > 0 &&
+              `${ymd.years} ${ymd.years === 1 ? "Year" : "Years"}, `}
+            {ymd.months > 0 &&
+              `${ymd.months} ${ymd.months === 1 ? "Month" : "Months"}, `}
+            {ymd.days} {ymd.days === 1 ? "Day" : "Days"}
           </p>
         )}
       </div>
@@ -77,7 +101,7 @@ export default function DaysTogetherCard({
             month: "short",
             day: "numeric",
             year: "numeric",
-            timeZone: "UTC", // Ensures server/client match
+            timeZone: "UTC",
           })}
         </span>
       </div>
