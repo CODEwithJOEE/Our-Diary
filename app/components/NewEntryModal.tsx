@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation"; // ✅ added
 import { createEntry } from "@/app/actions/entries";
 import { createClient } from "@/lib/supabase/client";
+import { IMAGE_EXTENSIONS } from "@/lib/validation";
 import { Plus, Music, Image as ImageIcon } from "lucide-react";
 
 export default function NewEntryModal({ couple }: { couple?: any }) {
@@ -65,7 +66,7 @@ export default function NewEntryModal({ couple }: { couple?: any }) {
       // ✅ Parallel uploads using Promise.all
       const uploadedUrls = await Promise.all(
         validFiles.map(async (file, index) => {
-          const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpeg";
+          const fileExt = IMAGE_EXTENSIONS[file.type] || "jpg";
           const filePath = `${user.id}/${Date.now()}_${index}.${fileExt}`;
           const { error: uploadError } = await supabase.storage
             .from("memories")
