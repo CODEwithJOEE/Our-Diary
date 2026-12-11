@@ -4,6 +4,7 @@ import PartnerSetup from "./components/PartnerSetup";
 import EntryCard from "@/app/components/EntryCard";
 import DashboardWidgets from "@/app/components/DashboardWidgets";
 import NewEntryModal from "./components/NewEntryModal";
+import ThemeSync from "@/app/components/ThemeSync";
 import Navbar from "./components/Navbar";
 import { RealtimeWrapper } from "./components/RealtimeWrapper";
 import { EntrySearch } from "@/app/components/EntrySearch"; // 👈 new import
@@ -44,6 +45,7 @@ export default async function HomePage() {
       className="min-h-screen pb-24 transition-colors duration-300"
       style={{ backgroundColor: bgColor, color: textColor }}
     >
+      <ThemeSync couple={couple} />
       <header
         className="border-b border-black/5 px-6 py-4 sticky top-0 z-40 shadow-sm flex items-center justify-between backdrop-blur-md"
         style={{ backgroundColor: `${cardColor}EE` }}

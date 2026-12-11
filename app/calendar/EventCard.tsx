@@ -15,10 +15,17 @@ export default function EventCard({
   event,
   couple,
   overdue = false,
+  onPatch,
+  onRemove,
+  onRestore,
 }: {
   event: any;
   couple: any;
   overdue?: boolean;
+  // Instant (optimistic) updates owned by the parent list.
+  onPatch: (id: string, changes: Record<string, unknown>) => void;
+  onRemove: (id: string) => void;
+  onRestore: (event: any, message?: string) => void;
 }) {
   const router = useRouter();
 
@@ -58,11 +65,15 @@ export default function EventCard({
     e.preventDefault();
     setLoading(true);
     setError(null);
+    const previous = event;
     try {
-      await updateEvent(event.id, { title, eventDate, category });
+      onPatch(event.id, { title, event_date: eventDate, category });
       setIsEditing(false);
+      await updateEvent(event.id, { title, eventDate, category });
       router.refresh();
     } catch (err: any) {
+      onRestore(previous, err.message || "Failed to update");
+      setIsEditing(true);
       setError(err.message || "Failed to update");
     } finally {
       setLoading(false);
@@ -72,10 +83,17 @@ export default function EventCard({
   const handleToggleDone = async () => {
     setLoading(true);
     setError(null);
+    const previous = event;
+    const nextDone = !event.is_done;
     try {
-      await toggleEventDone(event.id, !event.is_done);
+      // Move it between "Upcoming" and "Done" right away...
+      onPatch(event.id, { is_done: nextDone });
+      await toggleEventDone(event.id, nextDone);
+      // ...then quietly sync with the server (e.g. partner's changes).
       router.refresh();
     } catch (err: any) {
+      // put it back if the server refused
+      onRestore(previous, err.message || "Failed to update");
       setError(err.message || "Failed to update");
     } finally {
       setLoading(false);
@@ -86,10 +104,13 @@ export default function EventCard({
     if (!confirm(`Delete "${event.title}"?`)) return;
     setLoading(true);
     setError(null);
+    const previous = event;
     try {
+      onRemove(event.id);
       await deleteEvent(event.id);
       router.refresh();
     } catch (err: any) {
+      onRestore(previous, err.message || "Failed to delete");
       setError(err.message || "Failed to delete");
       setLoading(false);
     }

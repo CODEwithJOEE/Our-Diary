@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import ThemeSync from "@/app/components/ThemeSync";
 import Navbar from "../components/Navbar";
 import SettingsClient from "@/app/settings/SettingsClient";
 
@@ -32,6 +33,7 @@ export default async function SettingsPage() {
 
   return (
     <>
+      <ThemeSync couple={couple} />
       <SettingsClient user={user} couple={couple} entries={entries} />
       <Navbar couple={couple} />
     </>

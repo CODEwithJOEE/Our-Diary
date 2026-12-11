@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import ThemeSync from "@/app/components/ThemeSync";
 import Navbar from "../components/Navbar";
 import EventForm from "@/app/calendar/EventForm";
-import EventCard from "@/app/calendar/EventCard";
+import EventList from "@/app/calendar/EventList";
 
 export default async function CalendarPage() {
   const supabase = await createClient();
@@ -40,16 +41,13 @@ export default async function CalendarPage() {
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Manila",
   });
-  const dateOf = (e: any) => String(e.event_date).slice(0, 10);
-
-  const upcomingEvents = events.filter((e) => !e.is_done);
-  const doneEvents = events.filter((e) => e.is_done).reverse(); // pinakabago muna
 
   return (
     <div
       className="min-h-screen pb-24 transition-colors duration-300"
       style={{ backgroundColor: bgColor, color: textColor }}
     >
+      <ThemeSync couple={couple} />
       {/* Header */}
       <header
         className="border-b border-black/5 px-6 py-4 sticky top-0 z-40 shadow-sm flex items-center justify-between backdrop-blur-md"
@@ -68,45 +66,7 @@ export default async function CalendarPage() {
         <div className="space-y-4">
           <h2 className="text-lg font-serif font-bold">Upcoming Milestones</h2>
 
-          {events.length === 0 ? (
-            <div
-              className="p-8 rounded-3xl border border-black/5 text-center space-y-2 shadow-sm"
-              style={{ backgroundColor: cardColor }}
-            >
-              <p className="text-2xl">🗓️</p>
-              <p className="text-sm font-semibold">No dates scheduled</p>
-              <p className="text-xs opacity-70">
-                Add date nights, anniversaries, or upcoming trips to your joint
-                calendar!
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-3">
-                {upcomingEvents.length === 0 ? (
-                  <p className="text-xs opacity-60">All caught up! 🎉</p>
-                ) : (
-                  upcomingEvents.map((event) => (
-                    <EventCard
-                      key={event.id}
-                      event={event}
-                      couple={couple}
-                      overdue={dateOf(event) < today}
-                    />
-                  ))
-                )}
-              </div>
-
-              {doneEvents.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <h2 className="text-lg font-serif font-bold">Done ✅</h2>
-                  {doneEvents.map((event) => (
-                    <EventCard key={event.id} event={event} couple={couple} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+          <EventList events={events} couple={couple} today={today} />
         </div>
       </main>
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation"; // ✅ added
 import { deleteEntry, updateEntry, addComment } from "@/app/actions/entries";
 import { getYouTubeEmbedUrl } from "@/lib/utils";
+import ImageLightbox from "@/app/components/ImageLightbox";
 import {
   Trash2,
   Edit2,
@@ -11,8 +12,6 @@ import {
   Check,
   MessageCircle,
   Send,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 
 export default function EntryCard({
@@ -335,50 +334,12 @@ export default function EntryCard({
 
       {/* LIGHTBOX MODAL */}
       {activePhotoIndex !== null && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 backdrop-blur-sm">
-          <button
-            onClick={() => setActivePhotoIndex(null)}
-            className="absolute top-4 right-4 text-white p-2 bg-white/20 rounded-full hover:bg-white/40"
-          >
-            <X className="w-6 h-6" />
-          </button>
-
-          {images.length > 1 && (
-            <button
-              onClick={() =>
-                setActivePhotoIndex((prev) =>
-                  prev! > 0 ? prev! - 1 : images.length - 1,
-                )
-              }
-              className="absolute left-4 text-white p-2 bg-white/20 rounded-full hover:bg-white/40"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-          )}
-
-          <img
-            src={images[activePhotoIndex]}
-            alt="Full Memory"
-            className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
-          />
-
-          {images.length > 1 && (
-            <button
-              onClick={() =>
-                setActivePhotoIndex((prev) =>
-                  prev! < images.length - 1 ? prev! + 1 : 0,
-                )
-              }
-              className="absolute right-4 text-white p-2 bg-white/20 rounded-full hover:bg-white/40"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
-          )}
-
-          <div className="absolute bottom-4 text-white text-xs font-mono bg-black/50 px-3 py-1 rounded-full">
-            {activePhotoIndex + 1} / {images.length}
-          </div>
-        </div>
+        <ImageLightbox
+          photos={images.map((url) => ({ url, title: entry.title }))}
+          index={activePhotoIndex}
+          onClose={() => setActivePhotoIndex(null)}
+          onIndexChange={setActivePhotoIndex}
+        />
       )}
     </div>
   );

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Search, X } from "lucide-react";
+import { Search, X, Maximize2 } from "lucide-react";
+import ImageLightbox from "@/app/components/ImageLightbox";
 
 const MOOD_FILTERS = [
   "All",
@@ -31,6 +32,7 @@ export default function MemoriesGallery({
 }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMood, setSelectedMood] = useState("All");
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   // Flatten entries into photos
   const photos = useMemo(() => {
@@ -119,18 +121,23 @@ export default function MemoriesGallery({
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          {photos.map((photo) => (
-            <div
+          {photos.map((photo, idx) => (
+            <button
+              type="button"
               key={photo.id}
-              className="group relative rounded-2xl overflow-hidden border border-black/5 shadow-sm aspect-square"
+              onClick={() => setActiveIndex(idx)}
+              aria-label={`Preview photo: ${photo.title}`}
+              className="group relative rounded-2xl overflow-hidden border border-black/5 shadow-sm aspect-square text-left cursor-zoom-in focus:outline-none focus-visible:ring-2"
               style={{ backgroundColor: cardColor }}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photo.image_url}
                 alt={photo.title}
+                loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity p-3 flex flex-col justify-end">
                 <p className="text-white font-medium text-xs truncate">
                   {photo.title}
                 </p>
@@ -138,9 +145,25 @@ export default function MemoriesGallery({
                   {new Date(photo.created_at).toLocaleDateString()}
                 </p>
               </div>
-            </div>
+              <span className="absolute top-2 right-2 p-1.5 rounded-full bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                <Maximize2 className="w-3.5 h-3.5" />
+              </span>
+            </button>
           ))}
         </div>
+      )}
+
+      {activeIndex !== null && (
+        <ImageLightbox
+          photos={photos.map((p) => ({
+            url: p.image_url,
+            title: p.title,
+            date: new Date(p.created_at).toLocaleDateString(),
+          }))}
+          index={activeIndex}
+          onClose={() => setActiveIndex(null)}
+          onIndexChange={setActiveIndex}
+        />
       )}
     </div>
   );

@@ -15,8 +15,9 @@
 }
 
 body {
-  background-color: var(--color-cream-50);
-  color: var(--color-charcoal-default);
+  /* --theme-* are set by the root layout from the saved couple theme. */
+  background-color: var(--theme-bg, var(--color-cream-50));
+  color: var(--theme-text, var(--color-charcoal-default));
   font-family:
     system-ui,
     -apple-system,
@@ -27,4 +28,23 @@ body {
     Ubuntu,
     Cantarell,
     sans-serif;
+}
+
+/* Loader heart: transform-only, so it stays on the compositor. */
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+.heartbeat {
+  animation: heartbeat 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heartbeat {
+    animation: none;
+  }
 }
