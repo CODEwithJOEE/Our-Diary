@@ -1,5 +1,6 @@
 // app/components/DashboardWidgets.tsx
 "use client";
+import type { AppUser, Couple } from "@/types/database";
 import dynamic from "next/dynamic";
 
 const DaysTogetherCard = dynamic(() => import("./DaysTogetherCard"));
@@ -10,8 +11,8 @@ export default function DashboardWidgets({
   couple,
   user,
 }: {
-  couple: any;
-  user: any;
+  couple: Couple;
+  user: AppUser;
 }) {
   return (
     <div className="space-y-4 mb-6">

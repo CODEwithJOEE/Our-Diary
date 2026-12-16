@@ -1,5 +1,6 @@
 "use client";
 
+import type { Couple, Entry } from "@/types/database";
 import { useState, useMemo } from "react";
 import { Search, X } from "lucide-react";
 import EntryCard from "@/app/components/EntryCard";
@@ -15,9 +16,9 @@ const MOOD_FILTERS = [
 ];
 
 interface EntrySearchProps {
-  entries: any[];
+  entries: Entry[];
   primaryColor?: string;
-  couple: any;
+  couple: Couple;
   currentUserId: string;
 }
 

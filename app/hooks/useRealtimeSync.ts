@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 export function useRealtimeSync(
   coupleId: string | null,
   table: "entries" | "couples" | "comments",
-  onUpdate?: (payload: any) => void,
+  onUpdate?: (
+    payload: RealtimePostgresChangesPayload<Record<string, unknown>>,
+  ) => void,
 ) {
   const supabase = createClient();
   const router = useRouter();

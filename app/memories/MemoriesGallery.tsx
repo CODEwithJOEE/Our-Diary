@@ -1,5 +1,6 @@
 "use client";
 
+import type { Entry } from "@/types/database";
 import { useState, useMemo } from "react";
 import { Search, X, Maximize2 } from "lucide-react";
 import ImageLightbox from "@/app/components/ImageLightbox";
@@ -14,19 +15,12 @@ const MOOD_FILTERS = [
   "📸 Memory",
 ];
 
-interface Photo {
-  id: string;
-  title: string;
-  image_url: string;
-  created_at: string;
-}
-
 export default function MemoriesGallery({
   entries,
   primaryColor = "#E17055",
   cardColor = "#FFFFFF",
 }: {
-  entries: any[];
+  entries: Entry[];
   primaryColor?: string;
   cardColor?: string;
 }) {

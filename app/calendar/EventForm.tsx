@@ -1,11 +1,14 @@
 "use client";
 
+import type { Couple } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 
-export default function EventForm({ couple }: { couple?: any }) {
+export default function EventForm({ couple }: { couple?: Couple | null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState("");
@@ -17,9 +20,11 @@ export default function EventForm({ couple }: { couple?: any }) {
   const categories = ["Date Night", "Anniversary", "Birthday", "Trip ✈️"];
 
   // Dynamic Theme Fallbacks
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,8 +59,8 @@ export default function EventForm({ couple }: { couple?: any }) {
       setEventDate("");
       setIsOpen(false);
       router.refresh();
-    } catch (error: any) {
-      alert(error.message || "Error creating event");
+    } catch (error) {
+      alert(errorMessage(error, "Error creating event"));
     } finally {
       setLoading(false);
     }

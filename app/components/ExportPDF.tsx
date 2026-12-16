@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppUser, Couple, Entry } from "@/types/database";
 import { useState } from "react";
 import {
   PDFDownloadLink,
@@ -73,9 +74,9 @@ export function ExportPDF({
   couple,
   user,
 }: {
-  entries: any[];
-  couple: any;
-  user: any;
+  entries: Entry[];
+  couple: Couple;
+  user: AppUser;
 }) {
   const [loading, setLoading] = useState(false);
 

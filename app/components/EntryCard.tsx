@@ -1,18 +1,14 @@
 "use client";
 
+import type { Couple, Entry } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { useRouter } from "next/navigation"; // ✅ added
 import { deleteEntry, updateEntry, addComment } from "@/app/actions/entries";
 import { getYouTubeEmbedUrl } from "@/lib/utils";
 import ImageLightbox from "@/app/components/ImageLightbox";
-import {
-  Trash2,
-  Edit2,
-  X,
-  Check,
-  MessageCircle,
-  Send,
-} from "lucide-react";
+import { Trash2, Edit2, X, Check, MessageCircle, Send } from "lucide-react";
 
 export default function EntryCard({
   entry,
@@ -20,10 +16,10 @@ export default function EntryCard({
   authorCallsign = "Partner 💕",
   couple,
 }: {
-  entry: any;
+  entry: Entry;
   currentUserId: string;
   authorCallsign?: string;
-  couple?: any;
+  couple?: Couple | null;
 }) {
   const router = useRouter(); // ✅ added
 
@@ -41,9 +37,11 @@ export default function EntryCard({
   const isOwner = entry.user_id === currentUserId;
   const embedUrl = getYouTubeEmbedUrl(entry.youtube_url);
 
-  const cardColor = couple?.card_color || "var(--theme-card, #FFFFFF)";
-  const textColor = couple?.text_color || "var(--theme-text, #2D3436)";
-  const primaryColor = couple?.primary_color || "var(--theme-primary, #E17055)";
+  const {
+    card: cardColor,
+    text: textColor,
+    primary: primaryColor,
+  } = themeFromCouple(couple);
 
   const images: string[] =
     entry.image_urls && entry.image_urls.length > 0
@@ -58,8 +56,8 @@ export default function EntryCard({
     try {
       await deleteEntry(entry.id);
       router.refresh(); // ✅ refresh page after deletion
-    } catch (err: any) {
-      alert(err.message || "Failed to delete");
+    } catch (err) {
+      alert(errorMessage(err, "Failed to delete"));
     } finally {
       setLoading(false);
     }
@@ -69,11 +67,17 @@ export default function EntryCard({
     e.preventDefault();
     setLoading(true);
     try {
-      await updateEntry(entry.id, title, content, entry.mood, youtubeUrl);
+      await updateEntry(
+        entry.id,
+        title,
+        content,
+        entry.mood ?? undefined,
+        youtubeUrl,
+      );
       setIsEditing(false);
       router.refresh(); // ✅ refresh page after update
-    } catch (err: any) {
-      alert(err.message || "Failed to update");
+    } catch (err) {
+      alert(errorMessage(err, "Failed to update"));
     } finally {
       setLoading(false);
     }
@@ -87,8 +91,8 @@ export default function EntryCard({
       await addComment(entry.id, newComment);
       setNewComment("");
       router.refresh(); // ✅ refresh to show new comment
-    } catch (err: any) {
-      alert(err.message || "Failed to comment");
+    } catch (err) {
+      alert(errorMessage(err, "Failed to comment"));
     } finally {
       setCommentLoading(false);
     }
@@ -287,7 +291,7 @@ export default function EntryCard({
             <div className="pt-2 border-t border-black/5 space-y-3">
               {entry.comments && entry.comments.length > 0 && (
                 <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                  {entry.comments.map((c: any) => (
+                  {entry.comments.map((c) => (
                     <div
                       key={c.id}
                       className="bg-black/5 p-2.5 rounded-xl text-xs space-y-0.5"

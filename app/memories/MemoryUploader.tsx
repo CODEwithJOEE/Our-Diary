@@ -1,12 +1,15 @@
 "use client";
 
+import type { Couple } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { IMAGE_EXTENSIONS } from "@/lib/validation";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 
-export default function MemoryUploader({ couple }: { couple?: any }) {
+export default function MemoryUploader({ couple }: { couple?: Couple | null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -14,9 +17,11 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
   const supabase = createClient();
   const router = useRouter();
 
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,8 +109,8 @@ export default function MemoryUploader({ couple }: { couple?: any }) {
       setFiles([]);
       setIsOpen(false);
       router.refresh(); // ✅ refresh
-    } catch (error: any) {
-      alert(error.message || "Error uploading photos");
+    } catch (error) {
+      alert(errorMessage(error, "Error uploading photos"));
     } finally {
       setLoading(false);
     }

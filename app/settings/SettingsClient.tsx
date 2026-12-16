@@ -1,5 +1,8 @@
 "use client";
 
+import type { AppUser, Couple, Entry } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -56,9 +59,9 @@ export default function SettingsClient({
   couple,
   entries = [],
 }: {
-  user: any;
-  couple: any;
-  entries?: any[];
+  user: AppUser;
+  couple: Couple;
+  entries?: Entry[];
 }) {
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -68,9 +71,7 @@ export default function SettingsClient({
     userKey === "user_1" ? couple?.user_1_callsign : couple?.user_2_callsign;
 
   const [callsign, setCallsign] = useState(currentCallsign || "Babe 💕");
-  const [startDate, setStartDate] = useState(
-    couple?.start_date || "",
-  );
+  const [startDate, setStartDate] = useState(couple?.start_date || "");
   const [birthday, setBirthday] = useState(
     userKey === "user_1"
       ? couple?.user_1_birthday || ""
@@ -78,12 +79,11 @@ export default function SettingsClient({
   );
 
   // Custom Color Pickers State
-  const [bgColor, setBgColor] = useState(couple?.bg_color || "#FAF7F2");
-  const [cardColor, setCardColor] = useState(couple?.card_color || "#FFFFFF");
-  const [primaryColor, setPrimaryColor] = useState(
-    couple?.primary_color || "#E17055",
-  );
-  const [textColor, setTextColor] = useState(couple?.text_color || "#2D3436");
+  const initialTheme = themeFromCouple(couple);
+  const [bgColor, setBgColor] = useState(initialTheme.bg);
+  const [cardColor, setCardColor] = useState(initialTheme.card);
+  const [primaryColor, setPrimaryColor] = useState(initialTheme.primary);
+  const [textColor, setTextColor] = useState(initialTheme.text);
 
   const supabase = createClient();
   const router = useRouter();
@@ -126,8 +126,8 @@ export default function SettingsClient({
 
       alert("Settings saved successfully!");
       router.refresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to save settings");
+    } catch (err) {
+      alert(errorMessage(err, "Failed to save settings"));
     } finally {
       setLoading(false);
     }

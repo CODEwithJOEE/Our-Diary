@@ -1,3 +1,5 @@
+import type { Entry } from "@/types/database";
+import { themeFromCouple } from "@/lib/theme";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ThemeSync from "@/app/components/ThemeSync";
@@ -22,7 +24,7 @@ export default async function MemoriesPage() {
     .maybeSingle();
 
   // Fetch entries with photos
-  let entries: any[] = [];
+  let entries: Entry[] = [];
   if (couple) {
     const { data } = await supabase
       .from("entries")
@@ -33,10 +35,12 @@ export default async function MemoriesPage() {
   }
 
   // Dynamic Theme Colors
-  const bgColor = couple?.bg_color || "#FAF7F2";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
-  const primaryColor = couple?.primary_color || "#E17055";
+  const {
+    bg: bgColor,
+    card: cardColor,
+    text: textColor,
+    primary: primaryColor,
+  } = themeFromCouple(couple);
 
   return (
     <div
