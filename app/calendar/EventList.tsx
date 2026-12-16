@@ -3,6 +3,7 @@
 import { useState } from "react";
 import EventCard from "@/app/calendar/EventCard";
 
+import { themeFromCouple } from "@/lib/theme";
 import type { CalendarEvent, Couple } from "@/types/database";
 
 const dateOf = (e: CalendarEvent) => String(e.event_date).slice(0, 10);
@@ -35,7 +36,7 @@ export default function EventList({
     setEvents(serverEvents);
   }
 
-  const cardColor = couple?.card_color || "#FFFFFF";
+  const { card: cardColor } = themeFromCouple(couple);
 
   const patch = (id: string, changes: Partial<CalendarEvent>) =>
     setEvents((prev) =>
