@@ -61,3 +61,54 @@ export const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
   "image/heic": "heic",
 };
+
+// ---- Photo rules shared by the browser (early feedback) and the server ----
+
+export const MAX_IMAGES = 10;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10MB
+
+/** Returns an error message, or null when the file is acceptable. */
+export function imageFileError(file: {
+  name: string;
+  type: string;
+  size: number;
+}): string | null {
+  if (!(file.type in IMAGE_EXTENSIONS)) {
+    return `"${file.name}" is not a supported image type.`;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return `"${file.name}" exceeds the 10MB limit.`;
+  }
+  return null;
+}
+
+/**
+ * Validates photo URLs sent to a server action: they must live in OUR bucket
+ * and in a folder the caller owns (their user id or their couple id).
+ * Otherwise a crafted URL could make deleteEntry remove someone else's file.
+ */
+export function validateImageUrls(
+  urls: unknown,
+  allowedFolders: string[],
+  { min = 0 }: { min?: number } = {},
+): string[] {
+  const list = Array.isArray(urls) ? urls : [];
+  if (list.length < min) throw new Error("Please add at least one photo");
+  if (list.length > MAX_IMAGES) {
+    throw new Error(`You can attach up to ${MAX_IMAGES} photos`);
+  }
+  for (const url of list) {
+    const path = extractMemoryPath(url);
+    if (!path || !isOwnedPath(path, allowedFolders)) {
+      throw new Error("Invalid image");
+    }
+  }
+  return list as string[];
+}
+
+export const EVENT_CATEGORIES = [
+  "Date Night",
+  "Anniversary",
+  "Birthday",
+  "Trip ✈️",
+] as const;

@@ -4,7 +4,8 @@ import type { Couple } from "@/types/database";
 import { errorMessage } from "@/lib/utils";
 import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createEvent } from "@/app/actions/events";
+import { EVENT_CATEGORIES } from "@/lib/validation";
 import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 
@@ -14,10 +15,7 @@ export default function EventForm({ couple }: { couple?: Couple | null }) {
   const [title, setTitle] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [category, setCategory] = useState("Date Night");
-  const supabase = createClient();
   const router = useRouter();
-
-  const categories = ["Date Night", "Anniversary", "Birthday", "Trip ✈️"];
 
   // Dynamic Theme Fallbacks
   const {
@@ -32,28 +30,7 @@ export default function EventForm({ couple }: { couple?: Couple | null }) {
     setLoading(true);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: coupleData } = await supabase
-        .from("couples")
-        .select("id")
-        .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
-        .single();
-
-      if (!coupleData) return;
-
-      const { error } = await supabase.from("events").insert({
-        couple_id: coupleData.id,
-        user_id: user.id,
-        title,
-        event_date: eventDate,
-        category,
-      });
-
-      if (error) throw error;
+      await createEvent({ title, eventDate, category });
 
       setTitle("");
       setEventDate("");
@@ -88,7 +65,7 @@ export default function EventForm({ couple }: { couple?: Couple | null }) {
 
           {/* Category Selector */}
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {categories.map((cat) => {
+            {EVENT_CATEGORIES.map((cat) => {
               const isSelected = category === cat;
               return (
                 <button

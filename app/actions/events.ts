@@ -4,6 +4,31 @@ import { revalidatePath } from "next/cache";
 import { requireUserAndCouple } from "@/lib/supabase/access";
 import { cleanText, isIsoDate } from "@/lib/validation";
 
+export async function createEvent(data: {
+  title: string;
+  eventDate: string;
+  category: string;
+}) {
+  const { supabase, user, couple } = await requireUserAndCouple();
+
+  const title = cleanText(data.title, 120, "Title");
+  const category = cleanText(data.category, 40, "Category");
+  if (!isIsoDate(data.eventDate)) throw new Error("Invalid date");
+
+  const { error } = await supabase.from("events").insert({
+    couple_id: couple.id,
+    user_id: user.id,
+    title,
+    event_date: data.eventDate,
+    category,
+  });
+
+  if (error) throw new Error("Failed to create event");
+
+  revalidatePath("/calendar");
+  return { success: true };
+}
+
 // Loads the event and makes sure it belongs to the caller's couple space.
 async function getOwnedEvent(eventId: string) {
   const { supabase, couple } = await requireUserAndCouple();

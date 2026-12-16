@@ -7,7 +7,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation"; // ✅ added
 import { createEntry } from "@/app/actions/entries";
 import { createClient } from "@/lib/supabase/client";
-import { IMAGE_EXTENSIONS } from "@/lib/validation";
+import {
+  checkImageFiles,
+  removeMemoryFiles,
+  uploadMemoryImages,
+} from "@/lib/images";
 import { Plus, Music, Image as ImageIcon } from "lucide-react";
 
 export default function NewEntryModal({ couple }: { couple?: Couple | null }) {
@@ -35,54 +39,23 @@ export default function NewEntryModal({ couple }: { couple?: Couple | null }) {
     const content = formData.get("content") as string;
     const youtubeUrl = formData.get("youtube_url") as string;
 
+    if (!couple) {
+      setLoading(false);
+      return;
+    }
+
+    // Quick feedback in the browser; the server checks everything again.
+    const { valid, errors } = checkImageFiles(files);
+    if (errors.length > 0) {
+      alert(errors.join("\n"));
+      setFiles(valid);
+      setLoading(false);
+      return;
+    }
+
+    let uploadedUrls: string[] = [];
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // ✅ File validation
-      const allowedTypes = [
-        "image/png",
-        "image/jpeg",
-        "image/jpg",
-        "image/webp",
-        "image/heic",
-      ];
-      const maxSize = 10 * 1024 * 1024; // 10MB
-      const validFiles = files.filter((file) => {
-        if (!allowedTypes.includes(file.type)) {
-          alert(`"${file.name}" is not a supported image type.`);
-          return false;
-        }
-        if (file.size > maxSize) {
-          alert(`"${file.name}" exceeds 10MB limit.`);
-          return false;
-        }
-        return true;
-      });
-
-      if (validFiles.length !== files.length) {
-        setFiles(validFiles);
-        setLoading(false);
-        return;
-      }
-
-      // ✅ Parallel uploads using Promise.all
-      const uploadedUrls = await Promise.all(
-        validFiles.map(async (file, index) => {
-          const fileExt = IMAGE_EXTENSIONS[file.type] || "jpg";
-          const filePath = `${user.id}/${Date.now()}_${index}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage
-            .from("memories")
-            .upload(filePath, file);
-          if (uploadError) throw uploadError;
-          const { data: publicUrlData } = supabase.storage
-            .from("memories")
-            .getPublicUrl(filePath);
-          return publicUrlData.publicUrl;
-        }),
-      );
+      uploadedUrls = await uploadMemoryImages(supabase, couple.id, valid);
 
       await createEntry({
         title,
@@ -96,6 +69,10 @@ export default function NewEntryModal({ couple }: { couple?: Couple | null }) {
       setFiles([]);
       router.refresh(); // ✅ refresh page after creation
     } catch (err) {
+      // The entry was not saved, so don't leave the photos behind in storage.
+      if (uploadedUrls.length > 0) {
+        await removeMemoryFiles(supabase, uploadedUrls).catch(() => {});
+      }
       alert(errorMessage(err, "Failed to create entry"));
     } finally {
       setLoading(false);

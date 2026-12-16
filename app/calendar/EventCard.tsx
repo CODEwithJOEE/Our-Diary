@@ -3,6 +3,7 @@
 import type { CalendarEvent, Couple } from "@/types/database";
 import { errorMessage } from "@/lib/utils";
 import { themeFromCouple } from "@/lib/theme";
+import { EVENT_CATEGORIES } from "@/lib/validation";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Edit2, Trash2, Check, X, Circle, CheckCircle2 } from "lucide-react";
@@ -12,7 +13,7 @@ import {
   toggleEventDone,
 } from "@/app/actions/events";
 
-const CATEGORIES = ["Date Night", "Anniversary", "Birthday", "Trip ✈️"];
+const CATEGORIES: readonly string[] = EVENT_CATEGORIES;
 
 export default function EventCard({
   event,

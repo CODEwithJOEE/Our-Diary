@@ -7,9 +7,8 @@ import {
   cleanText,
   extractMemoryPath,
   isOwnedPath,
+  validateImageUrls,
 } from "@/lib/validation";
-
-const MAX_IMAGES = 10;
 
 function cleanYoutubeUrl(url: string | undefined): string | null {
   const trimmed = (url ?? "").trim();
@@ -38,18 +37,7 @@ export async function createEntry(data: {
   const mood = cleanText(data.mood, 40, "Mood");
   const youtubeUrl = cleanYoutubeUrl(data.youtubeUrl);
 
-  const imageUrls = Array.isArray(data.imageUrls) ? data.imageUrls : [];
-  if (imageUrls.length > MAX_IMAGES) {
-    throw new Error(`You can attach up to ${MAX_IMAGES} photos`);
-  }
-  // Only accept images that live in OUR bucket, in our own folder. Otherwise
-  // a crafted URL could later make deleteEntry remove someone else's file.
-  for (const url of imageUrls) {
-    const path = extractMemoryPath(url);
-    if (!path || !isOwnedPath(path, [user.id, couple.id])) {
-      throw new Error("Invalid image");
-    }
-  }
+  const imageUrls = validateImageUrls(data.imageUrls, [user.id, couple.id]);
 
   const { error } = await supabase.from("entries").insert({
     couple_id: couple.id,
@@ -62,6 +50,38 @@ export async function createEntry(data: {
   });
 
   if (error) throw new Error("Failed to create entry");
+
+  revalidatePath("/");
+  revalidatePath("/memories");
+  return { success: true };
+}
+
+// ------------------------------------------------------------------
+//  CREATE PHOTO MEMORY (Memories page uploader)
+// ------------------------------------------------------------------
+
+export async function createMemoryEntry(data: {
+  title: string;
+  imageUrls: string[];
+}) {
+  const { supabase, user, couple } = await requireUserAndCouple();
+
+  const title = cleanText(data.title, 120, "Title");
+  const imageUrls = validateImageUrls(data.imageUrls, [user.id, couple.id], {
+    min: 1,
+  });
+
+  const { error } = await supabase.from("entries").insert({
+    couple_id: couple.id,
+    user_id: user.id,
+    title,
+    content: "Uploaded photo memory 📸",
+    mood: "📸 Memory",
+    image_url: imageUrls[0],
+    image_urls: imageUrls,
+  });
+
+  if (error) throw new Error("Failed to save memory");
 
   revalidatePath("/");
   revalidatePath("/memories");
