@@ -1,3 +1,5 @@
+import type { CalendarEvent } from "@/types/database";
+import { themeFromCouple } from "@/lib/theme";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ThemeSync from "@/app/components/ThemeSync";
@@ -21,7 +23,7 @@ export default async function CalendarPage() {
     .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
     .maybeSingle();
 
-  let events: any[] = [];
+  let events: CalendarEvent[] = [];
   if (couple) {
     const { data } = await supabase
       .from("events")
@@ -33,10 +35,12 @@ export default async function CalendarPage() {
   }
 
   // Dynamic Theme Colors with Fallbacks
-  const bgColor = couple?.bg_color || "#FAF7F2";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
-  const primaryColor = couple?.primary_color || "#E17055";
+  const {
+    bg: bgColor,
+    card: cardColor,
+    text: textColor,
+    primary: primaryColor,
+  } = themeFromCouple(couple);
   // "Today" sa oras ng Pilipinas (UTC ang server ng Vercel)
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Manila",

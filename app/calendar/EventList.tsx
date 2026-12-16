@@ -3,14 +3,7 @@
 import { useState } from "react";
 import EventCard from "@/app/calendar/EventCard";
 
-export interface CalendarEvent {
-  id: string;
-  title: string;
-  event_date: string;
-  category: string;
-  is_done?: boolean | null;
-  [key: string]: unknown;
-}
+import type { CalendarEvent, Couple } from "@/types/database";
 
 const dateOf = (e: CalendarEvent) => String(e.event_date).slice(0, 10);
 const byDate = (a: CalendarEvent, b: CalendarEvent) =>
@@ -28,7 +21,7 @@ export default function EventList({
   today,
 }: {
   events: CalendarEvent[];
-  couple: { card_color?: string } | null;
+  couple: Couple | null;
   today: string;
 }) {
   const [events, setEvents] = useState<CalendarEvent[]>(serverEvents);

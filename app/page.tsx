@@ -1,7 +1,8 @@
+import type { Entry } from "@/types/database";
+import { themeFromCouple } from "@/lib/theme";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PartnerSetup from "./components/PartnerSetup";
-import EntryCard from "@/app/components/EntryCard";
 import DashboardWidgets from "@/app/components/DashboardWidgets";
 import NewEntryModal from "./components/NewEntryModal";
 import ThemeSync from "@/app/components/ThemeSync";
@@ -24,7 +25,7 @@ export default async function HomePage() {
     .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
     .maybeSingle();
 
-  let entries: any[] = [];
+  let entries: Entry[] = [];
   if (couple) {
     const { data } = await supabase
       .from("entries")
@@ -35,10 +36,12 @@ export default async function HomePage() {
     entries = data || [];
   }
 
-  const bgColor = couple?.bg_color || "#FAF7F2";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
-  const primaryColor = couple?.primary_color || "#E17055";
+  const {
+    bg: bgColor,
+    card: cardColor,
+    text: textColor,
+    primary: primaryColor,
+  } = themeFromCouple(couple);
 
   return (
     <div

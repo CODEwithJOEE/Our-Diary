@@ -1,5 +1,8 @@
 "use client";
 
+import type { CalendarEvent, Couple } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Edit2, Trash2, Check, X, Circle, CheckCircle2 } from "lucide-react";
@@ -19,19 +22,21 @@ export default function EventCard({
   onRemove,
   onRestore,
 }: {
-  event: any;
-  couple: any;
+  event: CalendarEvent;
+  couple: Couple | null;
   overdue?: boolean;
   // Instant (optimistic) updates owned by the parent list.
   onPatch: (id: string, changes: Record<string, unknown>) => void;
   onRemove: (id: string) => void;
-  onRestore: (event: any, message?: string) => void;
+  onRestore: (event: CalendarEvent, message?: string) => void;
 }) {
   const router = useRouter();
 
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   // slice(0,10) para gumana kahit date o timestamp ang column type
   const dateOnly = String(event.event_date).slice(0, 10);
@@ -71,10 +76,10 @@ export default function EventCard({
       setIsEditing(false);
       await updateEvent(event.id, { title, eventDate, category });
       router.refresh();
-    } catch (err: any) {
-      onRestore(previous, err.message || "Failed to update");
+    } catch (err) {
+      onRestore(previous, errorMessage(err, "Failed to update"));
       setIsEditing(true);
-      setError(err.message || "Failed to update");
+      setError(errorMessage(err, "Failed to update"));
     } finally {
       setLoading(false);
     }
@@ -91,10 +96,10 @@ export default function EventCard({
       await toggleEventDone(event.id, nextDone);
       // ...then quietly sync with the server (e.g. partner's changes).
       router.refresh();
-    } catch (err: any) {
+    } catch (err) {
       // put it back if the server refused
-      onRestore(previous, err.message || "Failed to update");
-      setError(err.message || "Failed to update");
+      onRestore(previous, errorMessage(err, "Failed to update"));
+      setError(errorMessage(err, "Failed to update"));
     } finally {
       setLoading(false);
     }
@@ -109,9 +114,9 @@ export default function EventCard({
       onRemove(event.id);
       await deleteEvent(event.id);
       router.refresh();
-    } catch (err: any) {
-      onRestore(previous, err.message || "Failed to delete");
-      setError(err.message || "Failed to delete");
+    } catch (err) {
+      onRestore(previous, errorMessage(err, "Failed to delete"));
+      setError(errorMessage(err, "Failed to delete"));
       setLoading(false);
     }
   };

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Couple } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { createInviteCode, joinCouple } from "../actions/couple";
 
@@ -7,7 +9,7 @@ export default function PartnerSetup({
   existingCouple,
   userId,
 }: {
-  existingCouple: any;
+  existingCouple: Couple | null;
   userId: string;
 }) {
   const [code, setCode] = useState("");
@@ -19,8 +21,8 @@ export default function PartnerSetup({
     setError(null);
     try {
       await createInviteCode();
-    } catch (err: any) {
-      setError(err.message || "Failed to generate code");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to generate code"));
     } finally {
       setLoading(false);
     }
@@ -66,7 +68,7 @@ export default function PartnerSetup({
           {isConnected ? (
             <>
               <p className="text-sm font-semibold text-green-600 flex items-center gap-2">
-                <span className="text-xl">🎉</span> You're connected with your
+                <span className="text-xl">🎉</span> You&apos;re connected with your
                 partner!
               </p>
               <p className="text-xs text-charcoal-muted">

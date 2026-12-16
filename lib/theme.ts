@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { Couple } from "@/types/database";
 
 // Theme colors live in the database (per couple), but the loading screen and
 // the very first paint need them BEFORE any data arrives. So the colors are
@@ -23,17 +24,11 @@ export const DEFAULT_THEME: Theme = {
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-export function themeFromCouple(
-  couple:
-    | {
-        bg_color?: string | null;
-        card_color?: string | null;
-        text_color?: string | null;
-        primary_color?: string | null;
-      }
-    | null
-    | undefined,
-): Theme {
+export type ThemeSource = Partial<
+  Pick<Couple, "bg_color" | "card_color" | "text_color" | "primary_color">
+>;
+
+export function themeFromCouple(couple: ThemeSource | null | undefined): Theme {
   const pick = (value: string | null | undefined, fallback: string) =>
     value && HEX.test(value) ? value : fallback;
   return {

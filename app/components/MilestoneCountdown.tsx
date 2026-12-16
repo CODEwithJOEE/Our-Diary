@@ -1,13 +1,15 @@
 "use client";
 
-import { Cake, Heart, Sparkles } from "lucide-react";
+import type { AppUser, Couple } from "@/types/database";
+import { themeFromCouple } from "@/lib/theme";
+import { Sparkles } from "lucide-react";
 
 export default function MilestoneCountdown({
   couple,
   user,
 }: {
-  couple: any;
-  user: any;
+  couple: Couple;
+  user: AppUser;
 }) {
   if (!couple) return null;
 
@@ -25,7 +27,7 @@ export default function MilestoneCountdown({
   const startDateStr = couple.start_date;
 
   // Helper to calculate days remaining until next occurrence (UTC)
-  const getDaysUntil = (dateString: string) => {
+  const getDaysUntil = (dateString: string | null | undefined) => {
     if (!dateString) return null;
 
     const today = new Date();
@@ -83,9 +85,11 @@ export default function MilestoneCountdown({
 
   if (milestones.length === 0) return null;
 
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   const closest = milestones[0];
 

@@ -1,20 +1,19 @@
 "use client";
 
+import { themeFromCouple } from "@/lib/theme";
+import type { Couple } from "@/types/database";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Image, Calendar, Settings } from "lucide-react";
 
-export default function Navbar({ couple }: { couple?: any }) {
+export default function Navbar({ couple }: { couple?: Couple | null }) {
   const pathname = usePathname();
 
-  // Primary accent color (e.g. #00E6A5 or #E17055)
-  const primaryColor = couple?.primary_color || "#E17055";
-
-  // Custom theme card surface color (e.g. #0E4047 dark teal or custom hex)
-  const cardColor = couple?.card_color || "#FFFFFF";
-
-  // Custom theme text color
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   const navItems = [
     { label: "Journal", href: "/", icon: BookOpen },

@@ -1,5 +1,8 @@
 "use client";
 
+import type { Couple } from "@/types/database";
+import { errorMessage } from "@/lib/utils";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { useRouter } from "next/navigation"; // ✅ added
 import { createEntry } from "@/app/actions/entries";
@@ -7,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { IMAGE_EXTENSIONS } from "@/lib/validation";
 import { Plus, Music, Image as ImageIcon } from "lucide-react";
 
-export default function NewEntryModal({ couple }: { couple?: any }) {
+export default function NewEntryModal({ couple }: { couple?: Couple | null }) {
   const router = useRouter(); // ✅ added
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -15,9 +18,11 @@ export default function NewEntryModal({ couple }: { couple?: any }) {
   const [files, setFiles] = useState<File[]>([]);
   const supabase = createClient();
 
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   const moods = ["❤️ Loved", "😊 Happy", "☕ Cozy", "✨ Excited", "😴 Tired"];
 
@@ -90,8 +95,8 @@ export default function NewEntryModal({ couple }: { couple?: any }) {
       setIsOpen(false);
       setFiles([]);
       router.refresh(); // ✅ refresh page after creation
-    } catch (err: any) {
-      alert(err.message || "Failed to create entry");
+    } catch (err) {
+      alert(errorMessage(err, "Failed to create entry"));
     } finally {
       setLoading(false);
     }

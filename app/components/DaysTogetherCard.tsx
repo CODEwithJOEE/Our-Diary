@@ -1,5 +1,7 @@
 "use client";
 
+import type { AppUser, Couple } from "@/types/database";
+import { themeFromCouple } from "@/lib/theme";
 import { useState, useEffect } from "react";
 import { Heart, Sparkles } from "lucide-react";
 
@@ -34,8 +36,8 @@ export default function DaysTogetherCard({
   couple,
   user,
 }: {
-  couple: any;
-  user: any;
+  couple: Couple;
+  user: AppUser;
 }) {
   const [totalDays, setTotalDays] = useState<number | null>(null);
   const [ymd, setYmd] = useState<YMD | null>(null);
@@ -52,9 +54,11 @@ export default function DaysTogetherCard({
 
   if (!couple?.start_date) return null;
 
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
   const start = new Date(couple.start_date + "T00:00:00Z");
 
   return (

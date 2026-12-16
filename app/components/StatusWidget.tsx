@@ -1,8 +1,10 @@
 "use client";
 
+import type { AppUser, Couple } from "@/types/database";
+import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { updateStatusAction, sendMissYouAction } from "@/app/actions/couple";
-import { Heart, Battery, Sparkles, Smile } from "lucide-react";
+import { Heart, Battery, Sparkles } from "lucide-react";
 
 const MOOD_OPTIONS = [
   "Happy 💕",
@@ -18,8 +20,8 @@ export default function StatusWidget({
   user,
   couple,
 }: {
-  user: any;
-  couple: any;
+  user: AppUser;
+  couple: Couple;
 }) {
   const isUser1 = couple?.user_1 === user.id;
 
@@ -72,9 +74,11 @@ export default function StatusWidget({
     }
   };
 
-  const primaryColor = couple?.primary_color || "#E17055";
-  const cardColor = couple?.card_color || "#FFFFFF";
-  const textColor = couple?.text_color || "#2D3436";
+  const {
+    primary: primaryColor,
+    card: cardColor,
+    text: textColor,
+  } = themeFromCouple(couple);
 
   return (
     <div className="space-y-4">
@@ -123,7 +127,7 @@ export default function StatusWidget({
         {partnerSentMissYou && (
           <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs font-medium flex items-center gap-2 animate-pulse">
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>{partnerCallsign} just sent you a "Miss You" heart! 💖</span>
+            <span>{partnerCallsign} just sent you a &quot;Miss You&quot; heart! 💖</span>
           </div>
         )}
       </div>

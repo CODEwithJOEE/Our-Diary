@@ -1,3 +1,4 @@
+import type { Entry } from "@/types/database";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ThemeSync from "@/app/components/ThemeSync";
@@ -21,7 +22,7 @@ export default async function SettingsPage() {
     .maybeSingle();
 
   // ✅ Get entries for PDF export
-  let entries: any[] = [];
+  let entries: Entry[] = [];
   if (couple) {
     const { data } = await supabase
       .from("entries")

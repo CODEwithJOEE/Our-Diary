@@ -11,3 +11,13 @@ export function getYouTubeEmbedUrl(url: string | null) {
     ? `https://www.youtube.com/embed/${match[2]}`
     : null;
 }
+
+// Safe replacement for `catch (err) { errorMessage(err) }`.
+export function errorMessage(
+  err: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
+  if (err instanceof Error && errorMessage(err)) return errorMessage(err);
+  if (typeof err === "string" && err) return err;
+  return fallback;
+}
