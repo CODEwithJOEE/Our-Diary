@@ -5,7 +5,12 @@ import { errorMessage } from "@/lib/utils";
 import { themeFromCouple } from "@/lib/theme";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { IMAGE_EXTENSIONS } from "@/lib/validation";
+import { createMemoryEntry } from "@/app/actions/entries";
+import {
+  checkImageFiles,
+  removeMemoryFiles,
+  uploadMemoryImages,
+} from "@/lib/images";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 
@@ -25,91 +30,31 @@ export default function MemoryUploader({ couple }: { couple?: Couple | null }) {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (files.length === 0 || !title) return;
+    if (!couple || files.length === 0 || !title.trim()) return;
+
+    // Quick feedback in the browser; the server checks everything again.
+    const { valid, errors } = checkImageFiles(files);
+    if (errors.length > 0) {
+      alert(errors.join("\n"));
+      setFiles(valid);
+      return;
+    }
+
     setLoading(true);
-
+    let uploaded: string[] = [];
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("User not authenticated");
-
-      // ✅ File validation
-      const allowedTypes = [
-        "image/png",
-        "image/jpeg",
-        "image/jpg",
-        "image/webp",
-        "image/heic",
-      ];
-      const maxSize = 10 * 1024 * 1024;
-      const validFiles = files.filter((file) => {
-        if (!allowedTypes.includes(file.type)) {
-          alert(`"${file.name}" is not a supported image type.`);
-          return false;
-        }
-        if (file.size > maxSize) {
-          alert(`"${file.name}" exceeds 10MB limit.`);
-          return false;
-        }
-        return true;
-      });
-      if (validFiles.length !== files.length) {
-        setFiles(validFiles);
-        setLoading(false);
-        return;
-      }
-
-      const { data: coupleData } = await supabase
-        .from("couples")
-        .select("id")
-        .or(`user_1.eq.${user.id},user_2.eq.${user.id}`)
-        .single();
-
-      if (!coupleData) throw new Error("Couple space not found");
-
-      // ✅ Parallel uploads
-      const uploadPromises = validFiles.map(async (file, index) => {
-        const fileExt = IMAGE_EXTENSIONS[file.type] || "jpg";
-        const fileName = `${coupleData.id}/${Date.now()}-${index}.${fileExt}`;
-        const contentType =
-          file.type || (fileExt === "heic" ? "image/heic" : "image/jpeg");
-
-        const { error: uploadError } = await supabase.storage
-          .from("memories")
-          .upload(fileName, file, { contentType, upsert: false });
-
-        if (uploadError) throw uploadError;
-
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from("memories").getPublicUrl(fileName);
-
-        return publicUrl;
-      });
-
-      const publicUrls = await Promise.all(uploadPromises);
-
-      const { error: dbError } = await supabase.from("entries").insert({
-        couple_id: coupleData.id,
-        user_id: user.id,
-        title,
-        content: "Uploaded photo memory 📸",
-        mood: "📸 Memory",
-        image_url: publicUrls[0],
-        image_urls: publicUrls,
-      });
-
-      if (dbError) {
-        console.error("Database insert error:", dbError);
-        throw new Error(dbError.message);
-      }
+      uploaded = await uploadMemoryImages(supabase, couple.id, valid);
+      await createMemoryEntry({ title, imageUrls: uploaded });
 
       setTitle("");
       setFiles([]);
       setIsOpen(false);
-      router.refresh(); // ✅ refresh
+      router.refresh();
     } catch (error) {
+      // The row was not saved, so don't leave the photos behind in storage.
+      if (uploaded.length > 0) {
+        await removeMemoryFiles(supabase, uploaded).catch(() => {});
+      }
       alert(errorMessage(error, "Error uploading photos"));
     } finally {
       setLoading(false);
